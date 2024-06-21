@@ -9,7 +9,7 @@
 
 ## Develop a Widget
 
-1. Locate your widget in `components/widget/` and start editing it.
+1. Locate your widget in `components/widget/` and start editing it. If you need to create a new widget, create a new file in the same directory.
 2. Create new components if needed.
 3. File changes will be hot reloaded. 
 
