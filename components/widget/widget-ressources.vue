@@ -4,6 +4,6 @@
 
 <template>
   <CardBaseWidget title="Ressourcen">
-    <!--    Inhalt hier -->
+    <TripleDeleteButton />
   </CardBaseWidget>
 </template>
