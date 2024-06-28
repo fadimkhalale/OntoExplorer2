@@ -29,3 +29,21 @@
 - Start by simply displaying the data, then add interactivity, then add styling
 - SparQL queries and data fetching should not be necessary for the first steps of development
 - use Composition API for Vue 3 components
+
+## Local Fuseki für soft-delete
+```
+services:
+
+  fuseki-store:
+    container_name: fuseki-store
+    image: "stain/jena-fuseki:4.8.0"
+    restart: unless-stopped
+    ports:
+      - 9030:3030
+    environment:
+      - ADMIN_PASSWORD=iph6AsaePaer
+      - JVM_ARGS=-Xmx2g -DentityExpansionLimit=0
+    volumes:
+      - ./fuseki-data:/fuseki
+```
+
