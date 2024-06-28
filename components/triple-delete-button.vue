@@ -1,24 +1,19 @@
 <script setup lang="ts">
-import { useMessage } from 'naive-ui'
+import { useMessage } from 'naive-ui';
+import { defineProps } from 'vue';
 
-// Ich glaube, das importieren von Variablen ging so:
-
-// import {subj, pred, obj} from 'listenelement'
-
-// Dabei sollten im listenelement darüber die values 
-// des Listenelementes gebindet werden
-// Wie das in Vue geht, steht hier
-// https://vuejs.org/guide/essentials/template-syntax.html
-
+const props = defineProps({
+    triple: {
+        type: Array,
+        required: false,
+    },
+});
 
 const message = useMessage();
 
-// diese Funktion müsste die ein Tripel von der 
-// parent-Listenkomponente übergeben bekommen.
-// diese Funktion würde auch das Schreiben auf die 
-// lokale Fuseki übernehmen.
-function del_triple() {
+const del_triple = () => {
     delete(message.info('Delete'));
+    console.log(props.triple);
 }
 
 </script>

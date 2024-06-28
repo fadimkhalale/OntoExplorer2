@@ -2,10 +2,8 @@
 import { ref } from 'vue';
 
 const items = ref([
-  'Item 1',
-  'Item 2',
-  'Item 3',
-  'Item 4'
+  ["sub","pred","obj"],
+  ["sub","pred","obj"],
 ]);
 
 const removeItem = (index: number) => {
@@ -18,6 +16,7 @@ const removeItem = (index: number) => {
     <li v-for="(item, index) in items" :key="index">
       {{ item }}
       <button @click="removeItem(index)">Löschen</button>
+      <TripleDeleteButton v-bind:triple="items" />
     </li>
   </ul>
 </template>
