@@ -7,7 +7,7 @@
     <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vue RDF Triples</title>
+  <h1>Vue RDF Triples</h1>
   </head>
 <body>
   <div id="app">
