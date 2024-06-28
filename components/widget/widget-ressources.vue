@@ -8,8 +8,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vue RDF Triples</title>
-  <script type="module" src="app.js"></script>
-</head>
+  </head>
 <body>
   <div id="app">
     <rdf-list></rdf-list>
