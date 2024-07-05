@@ -1,23 +1,104 @@
 <script setup lang="ts">
-import { useMessage } from 'naive-ui';
-import { defineProps } from 'vue';
+import { defineProps } from 'vue'
 
 const props = defineProps({
-    triple: {
-        type: Array,
-        required: false,
-    },
-});
+  triple: {
+    type: Array,
+    required: true,
+  },
+})
 
-const message = useMessage();
+async function checkAndCreateDS(subjekt: string, predikat: string, objekt: string) {
+  const url = 'http://localhost:9030/$/datasets'
+  const datasetName = 'DeletedData'
+  const username = 'admin'
+  const password = 'iph6AsaePaer'
 
-const del_triple = () => {
-    delete(message.info('Delete'));
-    console.log(props.triple);
+  const headers = new Headers()
+  headers.append('Content-Type', 'application/x-www-form-urlencoded')
+  headers.append('Authorization', `Basic ${btoa(`${username}:${password}`)}`)
+
+  // Funktion zur Überprüfung, ob das Dataset bereits existiert
+  async function datasetExists() {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers,
+    })
+
+    if (response.ok) {
+      const datasets = await response.json()
+      return datasets.datasets.some(dataset => dataset['ds.name'] === `/${datasetName}`)
+    }
+    else {
+      throw new Error(`Fehler beim Abrufen der Datasets: ${response.statusText}`)
+    }
+  }
+
+  // Funktion zum Erstellen des Datasets
+  async function createDataset() {
+    const body = new URLSearchParams()
+    body.append('dbName', datasetName)
+    body.append('dbType', 'tdb')
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: body.toString(),
+    })
+
+    if (response.ok) {
+      console.log(`Das Dataset "${datasetName}" wurde erfolgreich erstellt.`)
+    }
+    else {
+      console.error(`Fehler beim Erstellen des Datasets: ${response.statusText}`)
+    }
+  }
+
+  // Funktion zum Einfügen des RDF-Triples
+  async function insertData(subjekt, predikat, objekt) {
+    const updateUrl = `http://localhost:9030/${datasetName}/update`
+
+    const updateHeaders = new Headers()
+    updateHeaders.append('Content-Type', 'application/x-www-form-urlencoded')
+    updateHeaders.append('Authorization', `Basic ${btoa(`${username}:${password}`)}`) // Authorization-Header hinzufügen
+
+    const body = new URLSearchParams()
+    body.append('update', `PREFIX ex: <http://example.org/> INSERT DATA { ex:${subjekt} ex:${predikat} "${objekt}" . }`)
+
+    const response = await fetch(updateUrl, {
+      method: 'POST',
+      headers: updateHeaders,
+      body: body.toString(),
+    })
+
+    if (response.ok) {
+      console.log('Das RDF-Triple wurde erfolgreich eingefügt.')
+    }
+    else {
+      console.error(`Fehler beim Einfügen des RDF-Triples: ${response.statusText}`)
+    }
+  }
+
+  try {
+    const exists = await datasetExists()
+    if (!exists) {
+      await createDataset()
+    }
+    await insertData(subjekt, predikat, objekt)
+  }
+  catch (error) {
+    console.error('Fehler:', error)
+  }
 }
 
+function del_triple() {
+  checkAndCreateDS(triple[0], triple[1], triple[2])
+  console.log(`Tripel gelöscht: ${subjekt}, ${predikat}, ${objekt}`)
+}
 </script>
 
 <template>
-    <NButton v-on:click="del_triple()" size='tiny' color='red' >Delete</NButton>
+  <NButton size="tiny" color="red" @click="del_triple()">
+    Delete
+  </NButton>
 </template>
