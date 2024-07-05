@@ -15,8 +15,7 @@ const removeItem = (index: number) => {
   <ul>
     <li v-for="(item, index) in items" :key="index">
       {{ item }}
-      <button @click="removeItem(index)">Löschen</button>
-      <TripleDeleteButton v-bind:triple="items" />
+      <TripleDeleteButton v-bind:triple="item" />
     </li>
   </ul>
 </template>
