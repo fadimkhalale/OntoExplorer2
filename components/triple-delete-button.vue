@@ -8,7 +8,7 @@ const props = defineProps({
   },
 })
 
-async function checkAndCreateDS(subjekt: string, predikat: string, objekt: string) {
+async function checkAndCreateDS(subjekt, predikat, objekt) {
   const url = 'http://localhost:9030/$/datasets'
   const datasetName = 'DeletedData'
   const username = 'admin'
@@ -92,8 +92,8 @@ async function checkAndCreateDS(subjekt: string, predikat: string, objekt: strin
 }
 
 function del_triple() {
-  checkAndCreateDS(triple[0], triple[1], triple[2])
-  console.log(`Tripel gelöscht: ${subjekt}, ${predikat}, ${objekt}`)
+  checkAndCreateDS(props.triple[0], props.triple[1], props.triple[2])
+  console.log(`Tripel gelöscht: ${props.triple[0]}, ${props.triple[1]}, ${props.triple[2]}`)
 }
 </script>
 
