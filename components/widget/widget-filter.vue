@@ -54,16 +54,13 @@ const filterAnwenden = () => {
   console.log("Kein Filter implementiert")
 };
 
-// Initiales Laden der ausgewählten Optionen (Für debugging, muss am Ende wahrscheinlich raus)
-loadOptions();
-
 </script>
 
 <template>
   <n-card title="Filter">
     <n-input v-model="filterText" placeholder="Filter eingeben" />
-    <n-select v-model:value="selectedOption" :options="options" placeholder="Bitte auswählen"
-      style="margin-top: 16px; width: 100%;" />
+    <n-select v-model="selectedOption" :options="options" placeholder="Bitte auswählen"
+      style="margin-top: 16px; width: 100%;" />y
     <n-button @click="loadOptions" style="margin-top: 16px; width: 100%">Optionen laden</n-button>
     <n-button @click="filterAnwenden" style="margin-top: 16px; width: 100%">Filter anwenden</n-button>
   </n-card>
