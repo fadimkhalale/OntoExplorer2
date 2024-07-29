@@ -37,10 +37,9 @@ const optionenLaden = async () => {
 
     // Umwandeln der SPARQL-Ergebnisse in Optionen zum Auswählen
     const results = data.results.bindings.map((binding: any) => ({
-      label: binding.p.value,
+      label: binding.p.value.split('#').pop() || binding.p.value,
       value: binding.p.value
     }));
-
 
     // Hinzufügen der Standardoption zu den geladenen Optionen
     options.value = [{ label: 'Nichts ausgewählt', value: '' }, ...results];} 
