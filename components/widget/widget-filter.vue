@@ -60,7 +60,7 @@ const filterAnwenden = () => {
   <n-card title="Filter">
     <n-input v-model="filterText" placeholder="Filter eingeben" />
     <n-select v-model="selectedOption" :options="options" placeholder="Bitte auswählen"
-      style="margin-top: 16px; width: 100%;" />y
+      style="margin-top: 16px; width: 100%;" />
     <n-button @click="loadOptions" style="margin-top: 16px; width: 100%">Optionen laden</n-button>
     <n-button @click="filterAnwenden" style="margin-top: 16px; width: 100%">Filter anwenden</n-button>
   </n-card>
