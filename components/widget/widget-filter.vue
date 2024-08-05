@@ -15,7 +15,7 @@ const selectedOption = ref<string | null>(null);
 
 // Endpoint und Instance, derzeit statisch, nur ein Endpunkt, eine Instanz fest ausgewählt
 const endpointUrl: String = "https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/sachsen/sparql";
-const instance: String = "http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in";
+const instance: String = "http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Tod";
 
 
 // Funktion, um die SPARQL-Abfrage auszuführen und die Filteroptionen zu laden
@@ -23,8 +23,6 @@ const loadOptions = async () => {
   try {
     // Query zum Laden der Attribute einer Instanz
     const optionLoadQuery = `
-    PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
     SELECT DISTINCT ?p WHERE {
       ?instance a <${instance}>;
       ?p ?o
@@ -63,14 +61,12 @@ const filterAnwenden = async () => {
     // TODO wenn Text leer oder wenn nur Text, kein Attribut
     const filterQuery = `
     PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-
+    
     SELECT ?subject ?predicate ?object
     WHERE {
-        ?subject ?predicate ?object .
-        ?subject rdf:type <${instance}> .
-        FILTER (?predicate = <${selectedOption.value}> && CONTAINS(LCASE(STR(?object)), LCASE("${filterText.value}")))
+        ?subject rdf:type <${instance}> ;
+            <${selectedOption.value}> ?object . 
+        FILTER (CONTAINS(LCASE(STR(?object)), LCASE("${filterText.value}")))
         }
     `;
     console.log("Es wird gesucht über Instanz: " + instance + " über Attribut: " + selectedOption.value + " über Eingabe: " + filterText.value);
