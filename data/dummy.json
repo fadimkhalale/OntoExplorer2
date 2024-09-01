@@ -1,0 +1,153 @@
+{
+  "head": {
+    "vars": [
+      "sub",
+      "pred",
+      "obj"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "sub": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/data/sachsen/ort/-1158254655"
+        },
+        "pred": {
+          "type": "uri",
+          "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+        },
+        "obj": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Ort"
+        }
+      },
+      {
+        "sub": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/data/sachsen/ort/-1158254655"
+        },
+        "pred": {
+          "type": "uri",
+          "value": "http://www.w3.org/2000/01/rdf-schema#label"
+        },
+        "obj": {
+          "type": "literal",
+          "value": "Mainz"
+        }
+      },
+      {
+        "sub": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/data/sachsen/ort/-1158254655"
+        },
+        "pred": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#derivedFrom"
+        },
+        "obj": {
+          "type": "uri",
+          "value": "https://pfarrerbuch.aksw.org/sachsen/ort/-1158254655"
+        }
+      },
+      {
+        "sub": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/data/sachsen/ort/-1602952500"
+        },
+        "pred": {
+          "type": "uri",
+          "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+        },
+        "obj": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Ort"
+        }
+      },
+      {
+        "sub": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/data/sachsen/ort/-1602952500"
+        },
+        "pred": {
+          "type": "uri",
+          "value": "http://www.w3.org/2000/01/rdf-schema#label"
+        },
+        "obj": {
+          "type": "literal",
+          "value": "Herbsleben"
+        }
+      },
+      {
+        "sub": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/data/sachsen/ort/-1602952500"
+        },
+        "pred": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#derivedFrom"
+        },
+        "obj": {
+          "type": "uri",
+          "value": "https://pfarrerbuch.aksw.org/sachsen/ort/-1602952500"
+        }
+      },
+      {
+        "sub": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/data/sachsen/ort/1085"
+        },
+        "pred": {
+          "type": "uri",
+          "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+        },
+        "obj": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Ort"
+        }
+      },
+      {
+        "sub": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/data/sachsen/ort/1085"
+        },
+        "pred": {
+          "type": "uri",
+          "value": "http://www.w3.org/2000/01/rdf-schema#label"
+        },
+        "obj": {
+          "type": "literal",
+          "value": "Paulsdorf"
+        }
+      },
+      {
+        "sub": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/data/sachsen/ort/1085"
+        },
+        "pred": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#derivedFrom"
+        },
+        "obj": {
+          "type": "uri",
+          "value": "https://pfarrerbuch.aksw.org/sachsen/ort/1085"
+        }
+      },
+      {
+        "sub": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/data/sachsen/ort/1162888107"
+        },
+        "pred": {
+          "type": "uri",
+          "value": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+        },
+        "obj": {
+          "type": "uri",
+          "value": "http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Ort"
+        }
+      }
+    ]
+  }
+}
