@@ -3,6 +3,7 @@ import { appDescription } from './constants/index'
 
 export default defineNuxtConfig({
   ssr: false,
+
   modules: [
     '@vueuse/nuxt',
     '@pinia/nuxt',
@@ -69,4 +70,6 @@ export default defineNuxtConfig({
       standalone: false,
     },
   },
+
+  compatibilityDate: '2024-09-01',
 })
