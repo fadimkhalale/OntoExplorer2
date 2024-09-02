@@ -4,8 +4,8 @@
       <thead>
         <tr>
           <th>Person</th>
-          <th>Type</th>
-          <th>Label</th>
+          <th v-if="listAttribute.includes('type')">Type</th>
+          <th v-if="listAttribute.includes('label')">Label</th>
         </tr>
       </thead>
       <tbody>
@@ -13,10 +13,8 @@
           <td>
             <a :href="instanz.person.value" target="_blank">{{ instanz.person.value }}</a>
           </td>
-          <td v-if="instanz.type">{{ instanz.type.value }}</td>
-          <td v-else>-</td>
-          <td v-if="instanz.label">{{ instanz.label.value }}</td>
-          <td v-else>-</td>
+          <td v-if="listAttribute.includes('type')">{{ instanz.type ? instanz.type.value : '-'}}</td>
+          <td v-if="listAttribute.includes('label')">{{ instanz.label ? instanz.label.value : '-' }}</td>
         </tr>
       </tbody>
     </table>
@@ -29,16 +27,29 @@ import { ref, onMounted } from 'vue'
 
 // Typdefinition für die Struktur von result.results.bindings
 interface Instanz {
-      person: { value: string };
-      type?: { value: string };  // Optionales Feld
-      label?: { value: string }; // Optionales Feld
-    }
+    person: { value: string };
+    type?: { value: string };  // Optionales Feld
+    label?: { value: string }; // Optionales Feld
+}
 
-    interface Binding {
-      person: { value: string };
-      type?: { value: string };  // Optionales Feld
-      label?: { value: string }; // Optionales Feld
-    }
+interface Binding {
+  person: { value: string };
+  type?: { value: string };  // Optionales Feld
+  label?: { value: string }; // Optionales Feld
+}
+
+/*-----------Attribute hinzufügen oder löschen-----------*/
+type Attribute = 'label' | 'type';
+let listAttribute: Attribute[] = ['label', "type"];
+
+function editAttributes(attr: Attribute){
+  if(listAttribute.includes(attr)){
+    listAttribute = listAttribute.filter(attr => attr !== attr);
+  } else {
+    listAttribute.push(attr);
+  }
+}
+/*-----------Attribute hinzufügen oder löschen-----------*/
 
 const instanzen = ref<Instanz[]>([])
 
@@ -69,8 +80,8 @@ async function ladeDaten() {
 
     instanzen.value = (result.results.bindings as Binding[]).map((item) => ({
       person: { value: item.person.value },
-      type: item.type ? { value: item.type.value } : undefined,  // Optionales Feld
-      label: item.label ? { value: item.label.value } : undefined // Optionales Feld
+      type: item.type ? { value: item.type.value } : undefined, 
+      label: item.label ? { value: item.label.value } : undefined 
     }));
 
 
