@@ -4,6 +4,8 @@
       <thead>
         <tr>
           <th>Person</th>
+          <th>Type</th>
+          <th>Label</th>
         </tr>
       </thead>
       <tbody>
@@ -11,29 +13,46 @@
           <td>
             <a :href="instanz.person.value" target="_blank">{{ instanz.person.value }}</a>
           </td>
+          <td v-if="instanz.type">{{ instanz.type.value }}</td>
+          <td v-else>-</td>
+          <td v-if="instanz.label">{{ instanz.label.value }}</td>
+          <td v-else>-</td>
         </tr>
       </tbody>
     </table>
+
     <p v-else>Keine Daten verfügbar</p>
   </div>
 </template>
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 
+// Typdefinition für die Struktur von result.results.bindings
 interface Instanz {
-  person: { value: string };
-}
+      person: { value: string };
+      type?: { value: string };  // Optionales Feld
+      label?: { value: string }; // Optionales Feld
+    }
+
+    interface Binding {
+      person: { value: string };
+      type?: { value: string };  // Optionales Feld
+      label?: { value: string }; // Optionales Feld
+    }
 
 const instanzen = ref<Instanz[]>([])
 
 async function ladeDaten() {
   const query = `
     PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
-    SELECT DISTINCT ?person WHERE {
-      ?person a <http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in> .
-    }
-    LIMIT 100
-  `;
+    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+    SELECT DISTINCT ?person ?type ?label WHERE {
+    ?person a <http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in> .
+    OPTIONAL { ?person rdf:type ?type. }
+    OPTIONAL { ?person rdfs:label ?label. }
+  }
+  LIMIT 100
+`;
   const endpoint = 'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/kps/sparql';
   try {
     const response = await fetch(endpoint, {
@@ -43,17 +62,17 @@ async function ladeDaten() {
     });
     const result = await response.json();
 
-    // Typdefinition für die Struktur von result.results.bindings
-    interface Binding {
-      person: { value: string };
-    }
-
     // Entfernen von doppelten Einträgen
     const uniqueValues = Array.from(new Set(
-      (result.results.bindings as Binding[]).map((item) => item.person.value)
+    (result.results.bindings as Binding[]).map((item) => item.person.value)
     ));
 
-    instanzen.value = uniqueValues.map((value: string) => ({ person: { value } }));
+    instanzen.value = (result.results.bindings as Binding[]).map((item) => ({
+      person: { value: item.person.value },
+      type: item.type ? { value: item.type.value } : undefined,  // Optionales Feld
+      label: item.label ? { value: item.label.value } : undefined // Optionales Feld
+    }));
+
 
   } catch (error) {
     console.error('Fehler beim Laden der Daten:', error);
