@@ -10,7 +10,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-for="instanz in instanzen" :key="instanz.person.value">
+        <tr v-for="instanz in pagedInstanzen" :key="instanz.person.value">
           <td>
             <a :href="instanz.person.value" target="_blank">{{ instanz.person.value }}</a>
           </td>
@@ -21,12 +21,16 @@
     </table>
 
     <p v-else>Keine Daten verfügbar</p>
-  </div>
+</div>
+<div class="pagination-container">
+  <Paginator :page="page" :pageCount="totalPages" @update:page="page = $event" />
+</div>
 </CardBaseWidget>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { defineComponent, ref, computed, onMounted } from 'vue'
+import Paginator from '@/components/paginator.vue';
 
 // Typdefinition für die Struktur von result.results.bindings
 interface Instanz {
@@ -41,8 +45,21 @@ interface Binding {
   label?: { value: string }; 
 }
 
+const instanzen = ref<Instanz[]>([])
 type Attribute = 'label' | 'type';
-let listAttribute: Attribute[] = []; // kann beide Attribute oder einzelne enthalten
+let listAttribute: Attribute[] = ['label']; // kann beide Attribute oder einzelne enthalten
+const page = ref(1)
+const itemsPerPage = 10
+
+// totale Sietenanzahl wird berechnet
+const totalPages = computed(() => Math.ceil(instanzen.value.length / itemsPerPage))
+
+// anzuzeigende Instanzen werden berechnet basierend auf aktuelle Seite
+const pagedInstanzen = computed(() => {
+  const start = (page.value - 1) * itemsPerPage
+  const end = start + itemsPerPage
+  return instanzen.value.slice(start, end)
+})
 
 // Fügt Attribut rein wenn noch nicht vorhanden, wenn vorhanden wird es rausgenommen
 function editAttributes(attr: Attribute){
@@ -52,9 +69,6 @@ function editAttributes(attr: Attribute){
     listAttribute.push(attr);
   }
 }
-
-
-const instanzen = ref<Instanz[]>([])
 
 async function ladeDaten() {
   const query = `
@@ -151,6 +165,11 @@ p {
   table {
     width: 100%;
     font-size: 12px;
+  }
+  
+  .pagination-container {
+    margin-top: 20px;
+    text-align: center; /* Zentriert den Paginator horizontal */
   }
 }
 </style>
