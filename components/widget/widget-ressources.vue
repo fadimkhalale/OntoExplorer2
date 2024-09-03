@@ -114,6 +114,3 @@ export default defineComponent({
 })
 </script>
 
-<style scoped>
-/* Optional: Stil anpassen */
-</style>
