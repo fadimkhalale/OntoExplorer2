@@ -1,163 +1,178 @@
 <script lang="ts">
-import { defineComponent, ref } from 'vue'
-import type { TreeDropInfo, TreeOption } from 'naive-ui'
+import { defineComponent, ref, onMounted } from 'vue'
+import type { TreeOption } from 'naive-ui'
+import { useMessage } from 'naive-ui'
 
-function createData() {
-  return [
-    {
-      label: nextLabel(),
-      key: 1,
-      isLeaf: false
-    },
-    {
-      label: nextLabel(),
-      key: 2,
-      isLeaf: false
+// Funktion, um SPARQL-Daten für die Hauptelemente zu laden
+async function fetchSparqlData() {
+  const sparqlEndpoint = 'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/vocabulary/sparql'; // Der SPARQL-Endpunkt
+  const query = `
+    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+    SELECT DISTINCT ?element
+    WHERE {
+      ?element ?predicate ?object .
+      
+      MINUS {
+        ?element rdfs:subClassOf ?anotherClass .
+        ?element a ?anotherType .
+      }
+
+      # Filter, um nur Elemente zu behalten, die nicht mit einem Kleinbuchstaben beginnen
+      FILTER(!REGEX(STR(SUBSTR(STR(?element), STRLEN("http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#") + 1, 1)), "^[a-z]"))
+      
+      # Filter, um leere Elemente auszuschließen
+      FILTER(STRLEN(STR(?element)) > STRLEN("http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#"))
     }
-  ]
+  `;
+
+  try {
+    const response = await fetch(sparqlEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/sparql-query',
+        'Accept': 'application/sparql-results+json',
+      },
+      body: query,
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! Status: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    // Verarbeitung der SPARQL-Daten in ein TreeOption-Format
+    return data.results.bindings.map((binding: any) => ({
+      label: binding.element.value.split('#')[1], // Der letzte Teil des URIs wird als Label verwendet
+      key: binding.element.value, // Verwende den vollständigen URI als Schlüssel
+      isLeaf: false
+    }));
+  } catch (error) {
+    console.error('SPARQL-Anfrage fehlgeschlagen:', error);
+    throw error;
+  }
 }
 
-function nextLabel(currentLabel?: string): string {
-  if (!currentLabel)
-    return 'Out of Tao, One is born'
-  if (currentLabel === 'Out of Tao, One is born')
-    return 'Out of One, Two'
-  if (currentLabel === 'Out of One, Two')
-    return 'Out of Two, Three'
-  if (currentLabel === 'Out of Two, Three') {
-    return 'Out of Three, the created universe'
-  }
-  if (currentLabel === 'Out of Three, the created universe') {
-    return 'Out of Tao, One is born'
-  }
-  return ''
-}
+// Funktion, um SPARQL-Daten für die Unterklassen dynamisch nachzuladen und zu prüfen, ob sie Blätter sind
+async function fetchSparqlData_ausklappen(ueberklasseURI: string) {
+  const sparqlEndpoint = 'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/vocabulary/sparql'; // Der SPARQL-Endpunkt
 
-function findSiblingsAndIndex(
-  node: TreeOption,
-  nodes?: TreeOption[]
-): [TreeOption[], number] | [null, null] {
-  if (!nodes)
-    return [null, null]
-  for (let i = 0; i < nodes.length; ++i) {
-    const siblingNode = nodes[i]
-    if (siblingNode.key === node.key)
-      return [nodes, i]
-    const [siblings, index] = findSiblingsAndIndex(node, siblingNode.children)
-    if (siblings && index !== null)
-      return [siblings, index]
+  const query = `
+    PREFIX http: <http://www.w3.org/2011/http#>
+    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+    SELECT DISTINCT ?class 
+           (SAMPLE(?cLabel) AS ?classLabel)
+           (COUNT(?subClass) AS ?subClassCount)  # Zählt die Anzahl der Unterklassen
+    WHERE { 
+      ?class rdfs:subClassOf <${ueberklasseURI}> .
+      OPTIONAL {
+        ?class rdfs:label ?cLabel
+      }
+      OPTIONAL {
+        ?subClass rdfs:subClassOf ?class  # Überprüft, ob eine Unterklasse existiert
+      }
+    } 
+    GROUP BY ?class ?classLabel
+  `;
+
+  try {
+    const response = await fetch(sparqlEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/sparql-query',
+        'Accept': 'application/sparql-results+json',
+      },
+      body: query,
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! Status: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    // Verarbeitung der SPARQL-Daten in ein TreeOption-Format
+    return data.results.bindings.map((binding: any) => ({
+      label: binding.classLabel?.value || binding.class.value.split('#')[1], // Verwende das Label, wenn verfügbar
+      key: binding.class.value, // Verwende den vollständigen URI als Schlüssel
+      isLeaf: binding.subClassCount.value === "0"  // Ist ein Blatt, wenn es keine Unterklassen hat
+    })); 
+  } catch (error) {
+    console.error('SPARQL-Anfrage fehlgeschlagen:', error);
+    throw error;
   }
-  return [null, null]
 }
 
 export default defineComponent({
   setup() {
+    const message = useMessage();
     const expandedKeysRef = ref<string[]>([])
     const checkedKeysRef = ref<string[]>([])
-    const dataRef = ref(createData())
+    const dataRef = ref<TreeOption[]>([])
+
+    // createData wird dynamisch durch fetchSparqlData initialisiert
+    async function createData() {
+      try {
+        const sparqlData = await fetchSparqlData();
+        dataRef.value = sparqlData;
+        console.log('SPARQL-Anfrage erfolgreich');
+        message.success('Daten erfolgreich geladen!');
+      } catch (error) {
+        message.error('Fehler beim Laden der Daten.');
+      }
+    }
+
+    // handleLoad Funktion, um Unterklassen dynamisch zu laden, wenn ein Knoten ausgeklappt wird
+    async function handleLoad(node: TreeOption) {
+      // Verhindere doppelte Ladeversuche
+      if (node.children) {
+        return; // Bereits geladen
+      }
+
+      try {
+        const subClasses = await fetchSparqlData_ausklappen(node.key); // Nutze den Knoten-URI (key) als übergeordnete Klasse
+        node.children = subClasses; // Füge die Unterklassen als Kinder hinzu
+        message.success(`Unterklassen für ${node.label} erfolgreich geladen!`);
+      } catch (error) {
+        message.error(`Fehler beim Laden der Unterklassen für ${node.label}.`);
+      }
+    }
+
+    // Wird beim Mounten der Komponente ausgeführt
+    onMounted(() => {
+      createData();
+    })
+
+    function handleExpandedKeysChange(expandedKeys: string[]) {
+      expandedKeysRef.value = expandedKeys
+    }
 
     return {
-      checkStrategy: ref<'all' | 'parent' | 'child'>('all'),
-      cascade: ref(true),
       data: dataRef,
       expandedKeys: expandedKeysRef,
       checkedKeys: checkedKeysRef,
-      handleExpandedKeysChange(expandedKeys: string[]) {
-        expandedKeysRef.value = expandedKeys
-      },
-      handleCheckedKeysChange(checkedKeys: string[]) {
-        checkedKeysRef.value = checkedKeys
-      },
-      handleDrop({ node, dragNode, dropPosition }: TreeDropInfo) {
-        const [dragNodeSiblings, dragNodeIndex] = findSiblingsAndIndex(
-          dragNode,
-          dataRef.value
-        )
-        if (dragNodeSiblings === null || dragNodeIndex === null)
-          return
-        dragNodeSiblings.splice(dragNodeIndex, 1)
-        if (dropPosition === 'inside') {
-          if (node.children) {
-            node.children.unshift(dragNode)
-          }
-          else {
-            node.children = [dragNode]
-          }
-        }
-        else if (dropPosition === 'before') {
-          const [nodeSiblings, nodeIndex] = findSiblingsAndIndex(
-            node,
-            dataRef.value
-          )
-          if (nodeSiblings === null || nodeIndex === null)
-            return
-          nodeSiblings.splice(nodeIndex, 0, dragNode)
-        }
-        else if (dropPosition === 'after') {
-          const [nodeSiblings, nodeIndex] = findSiblingsAndIndex(
-            node,
-            dataRef.value
-          )
-          if (nodeSiblings === null || nodeIndex === null)
-            return
-          nodeSiblings.splice(nodeIndex + 1, 0, dragNode)
-        }
-
-        dataRef.value = Array.from(dataRef.value)
-      },
-      handleLoad(node: TreeOption) {
-        return new Promise<void>((resolve) => {
-          setTimeout(() => {
-            node.children = [
-              {
-                label: nextLabel(node.label),
-                key: node.key + nextLabel(node.label),
-                isLeaf: false
-              }
-            ]
-            resolve()
-          }, 1000)
-        })
-      }
+      handleExpandedKeysChange,
+      handleLoad
     }
   }
 })
-
 </script>
 
 <template>
   <CardBaseWidget title="Klassenhierarchie">
     <n-space vertical>
-    <n-space align="center">
-      <n-radio-group v-model:value="checkStrategy">
-        <n-radio-button value="all">
-          All
-        </n-radio-button>
-        <n-radio-button value="parent">
-          Parent
-        </n-radio-button>
-        <n-radio-button value="child">
-          Child
-        </n-radio-button>
-      </n-radio-group>
-      <n-space><n-switch v-model:value="cascade" />Cascade</n-space>
+      <n-tree
+        block-line
+        checkable
+        draggable
+        :data="data"
+        :checked-keys="checkedKeys"
+        :on-load="handleLoad"
+        :expanded-keys="expandedKeys"
+        @update:expanded-keys="handleExpandedKeysChange"
+      />
+      {{ JSON.stringify(checkedKeys) }}
     </n-space>
-    <n-tree
-      block-line
-      checkable
-      draggable
-      :data="data"
-      :checked-keys="checkedKeys"
-      :on-load="handleLoad"
-      :expanded-keys="expandedKeys"
-      :check-strategy="checkStrategy"
-      :allow-checking-not-loaded="cascade"
-      :cascade="cascade"
-      @drop="handleDrop"
-      @update:checked-keys="handleCheckedKeysChange"
-      @update:expanded-keys="handleExpandedKeysChange"
-    />
-    {{ JSON.stringify(checkedKeys) }}
-  </n-space>
   </CardBaseWidget>
 </template>
