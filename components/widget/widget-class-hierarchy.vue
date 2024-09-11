@@ -3,9 +3,13 @@ import { defineComponent, ref, onMounted } from 'vue'
 import type { TreeOption } from 'naive-ui'
 import { useMessage } from 'naive-ui'
 
-// Funktion, um SPARQL-Daten für die Hauptelemente zu laden
-async function fetchSparqlData() {
-  const sparqlEndpoint = 'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/vocabulary/sparql'; // Der SPARQL-Endpunkt
+// Liste der SPARQL-Endpunkte
+const sparqlEndpoints = [
+  'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/vocabulary/sparql'
+];
+
+// Funktion, um SPARQL-Daten für die Hauptelemente von einem Endpunkt zu laden
+async function fetchSparqlDataFromEndpoint(sparqlEndpoint: string) {
   const query = `
     PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
     SELECT DISTINCT ?element
@@ -48,9 +52,22 @@ async function fetchSparqlData() {
       isLeaf: false
     }));
   } catch (error) {
-    console.error('SPARQL-Anfrage fehlgeschlagen:', error);
-    throw error;
+    console.error(`SPARQL-Anfrage an ${sparqlEndpoint} fehlgeschlagen:`, error);
+    return []; // Leere Liste zurückgeben, wenn die Abfrage fehlschlägt
   }
+}
+
+// Funktion, um SPARQL-Daten für die Hauptelemente von allen Endpunkten zu laden
+async function fetchSparqlData() {
+  const allResults: TreeOption[] = [];
+  
+  // Iteriere über die Endpunkte und füge die Ergebnisse zur Gesamtliste hinzu
+  for (const endpoint of sparqlEndpoints) {
+    const results = await fetchSparqlDataFromEndpoint(endpoint);
+    allResults.push(...results);
+  }
+
+  return allResults;
 }
 
 // Funktion, um SPARQL-Daten für die Unterklassen dynamisch nachzuladen und zu prüfen, ob sie Blätter sind
@@ -108,7 +125,6 @@ export default defineComponent({
   setup() {
     const message = useMessage();
     const expandedKeysRef = ref<string[]>([])
-    const checkedKeysRef = ref<string[]>([])
     const dataRef = ref<TreeOption[]>([])
 
     // createData wird dynamisch durch fetchSparqlData initialisiert
@@ -132,7 +148,11 @@ export default defineComponent({
 
       try {
         const subClasses = await fetchSparqlData_ausklappen(node.key); // Nutze den Knoten-URI (key) als übergeordnete Klasse
-        node.children = subClasses; // Füge die Unterklassen als Kinder hinzu
+        if (subClasses.length === 0) {
+          node.isLeaf = true; // Wenn keine Unterklassen vorhanden sind, setze den Knoten als Blatt
+        } else {
+          node.children = subClasses; // Füge die Unterklassen als Kinder hinzu
+        }
         message.success(`Unterklassen für ${node.label} erfolgreich geladen!`);
       } catch (error) {
         message.error(`Fehler beim Laden der Unterklassen für ${node.label}.`);
@@ -151,7 +171,6 @@ export default defineComponent({
     return {
       data: dataRef,
       expandedKeys: expandedKeysRef,
-      checkedKeys: checkedKeysRef,
       handleExpandedKeysChange,
       handleLoad
     }
@@ -161,18 +180,15 @@ export default defineComponent({
 
 <template>
   <CardBaseWidget title="Klassenhierarchie">
-    <n-space vertical>
+    <n-space vertical style="max-height: 500px; overflow-y: auto;">
       <n-tree
         block-line
-        checkable
         draggable
         :data="data"
-        :checked-keys="checkedKeys"
-        :on-load="handleLoad"
         :expanded-keys="expandedKeys"
+        :on-load="handleLoad"
         @update:expanded-keys="handleExpandedKeysChange"
       />
-      {{ JSON.stringify(checkedKeys) }}
     </n-space>
   </CardBaseWidget>
 </template>
