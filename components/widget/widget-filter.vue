@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { NButton, NCard, NInput, NSelect } from 'naive-ui'
 
 // Text Filter
@@ -47,7 +47,8 @@ async function loadClassOptions() {
     // Optionen setzen
     classOptions.value = [{ label: 'Bitte auswählen', value: '' }, ...fetchedClasses]
     console.log('Klassen wurden erfolgreich geladen!')
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Fehler beim Laden der Klassen:', error)
   }
 }
@@ -55,6 +56,9 @@ async function loadClassOptions() {
 // Funktion, um die Prädikate für eine ausgewählte Klasse zu laden
 async function loadOptions(selectedClass: string) {
   try {
+    // Setze die ausgewählte Option zurück
+    selectedOption.value = null
+
     // Query zum Laden der Prädikate einer ausgewählten Klasse
     const optionLoadQuery = `
     SELECT DISTINCT ?p WHERE {
@@ -79,7 +83,8 @@ async function loadOptions(selectedClass: string) {
     // Optionen setzen
     options.value = [{ label: 'Nichts ausgewählt', value: '' }, ...fetchedOptions]
     console.log('Prädikate wurden erfolgreich geladen!')
-  } catch (error) {
+  }
+  catch (error) {
     console.error('Fehler beim Laden der Prädikate:', error)
   }
 }
@@ -122,7 +127,6 @@ async function filterAnwenden() {
   }
 }
 
-
 // Automatisches Laden der Klassen beim Laden der Seite
 onMounted(() => {
   loadClassOptions()
@@ -130,22 +134,24 @@ onMounted(() => {
 
 // Watcher: Wenn eine Klasse ausgewählt wird, werden die Prädikate für diese Klasse geladen
 watch(selectedClass, (newClass) => {
-  if (newClass) {
+  if (newClass)
     loadOptions(newClass)
-  }
 })
-
 </script>
 
 <template>
   <NCard title="Filter">
     <!-- Dropdown für die Auswahl der Klasse -->
-    <NSelect v-model:value="selectedClass" :options="classOptions" placeholder="Klasse auswählen"
-      style="margin-top: 16px; width: 100%;" />
+    <NSelect
+      v-model:value="selectedClass" :options="classOptions" placeholder="Klasse auswählen"
+      style="margin-top: 16px; width: 100%;"
+    />
 
     <!-- Dropdown für die Auswahl des Prädikats -->
-    <NSelect v-model:value="selectedOption" :options="options" placeholder="Prädikat auswählen"
-      style="margin-top: 16px; width: 100%;" />
+    <NSelect
+      v-model:value="selectedOption" :options="options" placeholder="Prädikat auswählen"
+      style="margin-top: 16px; width: 100%;"
+    />
 
     <!-- Textfeld für den Filter -->
     <NInput v-model:value="filterText" placeholder="Filter eingeben" style="margin-top: 16px; width: 100%;" />
