@@ -19,33 +19,46 @@ const options = ref<{ label: string, value: string }[]>([
 const selectedClass = ref<string | null>(null)
 const selectedOption = ref<string | null>(null)
 
-// Endpoint URL
-const endpointUrl: string = 'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/sachsen/sparql'
+// Endpunkte URLs
+const endpoints: string[] = [
+  'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/kps/sparql',
+  'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/sachsen/sparql',
+  'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/brandenburg/sparql'
+]
 
 // Funktion, um die Klassen zu laden
 async function loadClassOptions() {
   try {
-    // SPARQL-Abfrage zum Abrufen aller Klassen
     const classLoadQuery = `
     SELECT DISTINCT ?class WHERE {
       ?instance a ?class .
     }`
     const encodedQuery = encodeURIComponent(classLoadQuery)
-    const response = await fetch(`${endpointUrl}?query=${encodedQuery}&format=json`, {
-      headers: {
-        Accept: 'application/json',
-      },
-    })
-    const data = await response.json()
 
-    // SPARQL-Ergebnisse in Dropdown-Optionen umwandeln
-    const fetchedClasses = data.results.bindings.map((binding: any) => ({
-      label: binding.class.value.split('#').pop() || binding.class.value,
-      value: binding.class.value,
-    }))
+    // Alle Endpunkte parallel abfragen
+    const responses = await Promise.all(endpoints.map(endpoint =>
+      fetch(`${endpoint}?query=${encodedQuery}&format=json`, {
+        headers: { Accept: 'application/json' }
+      })
+    ))
+
+    // Antworten in JSON konvertieren
+    const dataArr = await Promise.all(responses.map(res => res.json()))
+
+    // Kombinierte Ergebnisse zusammenführen und Duplikate basierend auf 'value' entfernen
+    const fetchedClasses = dataArr.flatMap((data) =>
+      data.results.bindings.map((binding: any) => ({
+        label: binding.class.value.split('#').pop() || binding.class.value,
+        value: binding.class.value,
+      }))
+    )
+
+    // Duplikate basierend auf 'value' entfernen
+    const uniqueClasses = Array.from(new Map(fetchedClasses.map(item => [item.value, item])).values())
 
     // Optionen setzen
-    classOptions.value = [{ label: 'Bitte auswählen', value: '' }, ...fetchedClasses]
+    classOptions.value = [{ label: 'Bitte auswählen', value: '' }, ...uniqueClasses]
+
     console.log('Klassen wurden erfolgreich geladen!')
   }
   catch (error) {
@@ -56,32 +69,38 @@ async function loadClassOptions() {
 // Funktion, um die Prädikate für eine ausgewählte Klasse zu laden
 async function loadOptions(selectedClass: string) {
   try {
-    // Setze die ausgewählte Option zurück
     selectedOption.value = null
 
-    // Query zum Laden der Prädikate einer ausgewählten Klasse
     const optionLoadQuery = `
     SELECT DISTINCT ?p WHERE {
       ?instance a <${selectedClass}>;
       ?p ?o
-    }
-    `
+    }`
     const encodedQuery = encodeURIComponent(optionLoadQuery)
-    const response = await fetch(`${endpointUrl}?query=${encodedQuery}&format=json`, {
-      headers: {
-        Accept: 'application/json',
-      },
-    })
-    const data = await response.json()
 
-    // Umwandeln der SPARQL-Ergebnisse in Dropdown-Optionen
-    const fetchedOptions = data.results.bindings.map((binding: any) => ({
-      label: binding.p.value.split('#').pop() || binding.p.value,
-      value: binding.p.value,
-    }))
+    // Alle Endpunkte parallel abfragen
+    const responses = await Promise.all(endpoints.map(endpoint =>
+      fetch(`${endpoint}?query=${encodedQuery}&format=json`, {
+        headers: { Accept: 'application/json' }
+      })
+    ))
+
+    const dataArr = await Promise.all(responses.map(res => res.json()))
+
+    // Kombinierte Ergebnisse für die Prädikate zusammenführen und Duplikate basierend auf 'value' entfernen
+    const fetchedOptions = dataArr.flatMap((data) =>
+      data.results.bindings.map((binding: any) => ({
+        label: binding.p.value.split('#').pop() || binding.p.value,
+        value: binding.p.value,
+      }))
+    )
+
+    // Duplikate basierend auf 'value' entfernen
+    const uniqueOptions = Array.from(new Map(fetchedOptions.map(item => [item.value, item])).values())
 
     // Optionen setzen
-    options.value = [{ label: 'Nichts ausgewählt', value: '' }, ...fetchedOptions]
+    options.value = [{ label: 'Nichts ausgewählt', value: '' }, ...uniqueOptions]
+
     console.log('Prädikate wurden erfolgreich geladen!')
   }
   catch (error) {
@@ -97,7 +116,6 @@ async function filterAnwenden() {
       return
     }
 
-    // SPARQL-Abfrage zum Filtern
     const filterQuery = `
     PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
     
@@ -106,21 +124,22 @@ async function filterAnwenden() {
         ?subject rdf:type <${selectedClass.value}> ;
             <${selectedOption.value}> ?object . 
         FILTER (CONTAINS(LCASE(STR(?object)), LCASE("${filterText.value}")))
-        }
-    `
-    console.log(`Es wird gesucht über Klasse: ${selectedClass.value}, Attribut: ${selectedOption.value}, Filter: ${filterText.value}`)
-    console.log(`Die Query lautet: \n${filterQuery}`)
-
+    }`
     const encodedQuery = encodeURIComponent(filterQuery)
-    const response = await fetch(`${endpointUrl}?query=${encodedQuery}&format=json`, {
-      headers: {
-        Accept: 'application/json',
-      },
-    })
-    const data = await response.json()
 
-    // Ausgabe der Ergebnisse in der Konsole
-    console.log('Suchergebnisse:', data.results.bindings)
+    // Alle Endpunkte parallel abfragen
+    const responses = await Promise.all(endpoints.map(endpoint =>
+      fetch(`${endpoint}?query=${encodedQuery}&format=json`, {
+        headers: { Accept: 'application/json' }
+      })
+    ))
+
+    // Antworten in JSON konvertieren
+    const dataArr = await Promise.all(responses.map(res => res.json()))
+
+    // Suchergebnisse zusammenführen
+    const results = dataArr.flatMap(data => data.results.bindings)
+    console.log('Suchergebnisse:', results)
   }
   catch (error) {
     console.error('Fehler bei der Ausführung der SPARQL-Abfrage:', error)
@@ -142,16 +161,12 @@ watch(selectedClass, (newClass) => {
 <template>
   <NCard title="Filter">
     <!-- Dropdown für die Auswahl der Klasse -->
-    <NSelect
-      v-model:value="selectedClass" :options="classOptions" placeholder="Klasse auswählen"
-      style="margin-top: 16px; width: 100%;"
-    />
+    <NSelect v-model:value="selectedClass" :options="classOptions" placeholder="Klasse auswählen"
+      style="margin-top: 16px; width: 100%;" />
 
     <!-- Dropdown für die Auswahl des Prädikats -->
-    <NSelect
-      v-model:value="selectedOption" :options="options" placeholder="Prädikat auswählen"
-      style="margin-top: 16px; width: 100%;"
-    />
+    <NSelect v-model:value="selectedOption" :options="options" placeholder="Prädikat auswählen"
+      style="margin-top: 16px; width: 100%;" />
 
     <!-- Textfeld für den Filter -->
     <NInput v-model:value="filterText" placeholder="Filter eingeben" style="margin-top: 16px; width: 100%;" />
