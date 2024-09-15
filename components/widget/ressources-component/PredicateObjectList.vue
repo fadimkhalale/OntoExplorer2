@@ -1,7 +1,7 @@
 <template>
   <div>
-    <h2 v-if="!isSubTable">Prädikate und Objekte für: {{ label }}</h2>
-    <h2 v-else>Untertabelle für: {{ currentResource }}</h2>
+    <h2 v-if="!isSubTable" >Eigentschaften von '{{ label }}'</h2>
+    <h2 v-else>Eigentschaften von '{{ currentResource.split('/').pop() }}'</h2>
 
     <!-- Button zum Zurückkehren zur ursprünglichen Tabelle, falls in der Untertabelle -->
     <button v-if="isSubTable" @click="backToOriginalTable" class="back-button">Zurück zur ursprünglichen Tabelle</button>
