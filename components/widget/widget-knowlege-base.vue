@@ -1,37 +1,51 @@
 <script setup lang="ts">
-import { ButtonAction } from '#components'
+import { ref, h } from 'vue'
+import ButtonAction from '../button-action.vue'
 
+// Definiert die Spalten für die Datentabelle
 const columns = [{
-  type: 'selection',
+  type: 'selection', // Auswahlspalte
 }, {
-  key: 'name',
-  title: 'Name',
+  key: 'name',  // Definiert die Spalte mit dem Schlüssel 'name'
+  title: 'Name',  // Titel der Spalte
   ellipsis: {
-    tooltip: true,
+    tooltip: true,  // Zeigt einen Tooltip an, wenn der Text zu lang ist
   },
 }, {
-  key: 'actions',
-  width: 50,
+  key: 'actions', // Spalte für Aktionen
+  width: 50,  // Breite der Aktionsspalte
   render: () => {
-    return h(ButtonAction, { size: 'tiny' })
+    return h(ButtonAction, { size: 'tiny' })  // Rendert den ButtonAction in der Aktionsspalte
   },
 }]
 
-const selected = ref([])
+// Reaktive Daten für die Tabelle
+const selected = ref([])  // Speichert die ausgewählten Zeilen
 const data = ref([
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data2' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data3' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data4' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data5' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data6' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data7' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data8' },
+  { name: 'Meine Test Data 1' },
+  { name: 'Meine Test Data 2' },
+  { name: 'Meine Test Data 3' },
+  { name: 'Meine Test Data 4' },
+  { name: 'Meine Test Data 5' },
+  { name: 'Meine Test Data 6' },
+  { name: 'Meine Test Data 7' },
+  { name: 'Meine Test Data 8' },
 ])
 </script>
 
 <template>
+  <!-- Container für die Wissensbasis -->
   <CardBaseWidget title="Wissensbasis">
-    <NDataTable v-model:checked-row-keys="selected" size="small" :columns="columns" :bordered="false" :flex-height="true" class="h-full" :data="data" :row-key="(row) => row.name" />
+    <!-- Tabelle, die die Daten anzeigt -->
+    <!NDataTable 
+      v-model:checked-row-keys="selected"  <! -- Bietet eine Möglichkeit, Zeilen auszuwählen -->
+      size="small"
+      :columns="columns"  <!-- Spaltenkonfiguration -->
+      :bordered="false"
+      :flex-height="true"
+      class="h-full"
+      :data="data"  <!-- Daten für die Tabelle -->
+      :row-key="(row) => row.name"  <!-- Ein eindeutiger Schlüssel für jede Zeile -->
+    />
   </CardBaseWidget>
 </template>
