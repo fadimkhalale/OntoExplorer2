@@ -28,8 +28,8 @@ export default defineComponent({
     const page = ref(1) // Current page
     const pageSize = 10 // Number of records per page
 
-    const classItem = ref<string>(''); // Dynamic class name, initially empty
-    const attributesArray = ref<string[]>([]); // Dynamic attributes array, initially empty
+    const classItem = ref<string>('person'); // Dynamic class name, initially empty
+    const attributesArray = ref<string[]>(['rdf:type', 'rdfs:label']); // Dynamic attributes array, initially empty
 
   // Fetch the dynamic classItem
   async function fetchClassItem(): Promise<string> {
@@ -52,6 +52,7 @@ export default defineComponent({
     const result = await response.json();
     return result.attributes; 
   }
+
 
     // Load data based on dynamic classItem and attributesArray
     async function ladeDaten() {
