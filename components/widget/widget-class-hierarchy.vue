@@ -130,6 +130,44 @@ async function fetchSparqlData_ausklappenFromEndpoint(sparqlEndpoint: string, ue
   }
 }
 
+
+async function fetchSparqlData_getinstancecount(sparqlEndpoint: string, element_key: string) {
+  const query = `
+    PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+    PREFIX owl: <http://www.w3.org/2002/07/owl#>
+
+    SELECT (COUNT(?instance) AS ?instanceCount)
+    WHERE {
+      ?instance rdf:type/rdfs:subClassOf* <${element_key}> .
+}
+  `;
+
+  try {
+    const response = await fetch(sparqlEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/sparql-query',
+        'Accept': 'application/sparql-results+json',
+      },
+      body: query,
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! Status: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    return data.results.bindings.map((binding: any) => ({
+      instanceCount: binding.instanceCount.value
+    }));
+  } catch (error) {
+    console.error('SPARQL-Anfrage fehlgeschlagen:', error);
+    throw error;
+  }
+}
+
 // Funktion, um SPARQL-Daten für die Unterklassen von allen Endpunkten zu laden
 async function fetchSparqlData_ausklappen(ueberklasseURI: string) {
   const allResults: TreeOption[] = [];
@@ -168,10 +206,7 @@ export default defineComponent({
 
     // handleLoad Funktion, um Unterklassen dynamisch zu laden, wenn ein Knoten ausgeklappt wird
     async function handleLoad(node: TreeOption) {
-      // Verhindere doppelte Ladeversuche
-      if (node.children) {
-        return; // Bereits geladen
-      }
+      // Verwende Object.keys(), um die aufzählbaren Eigenschaften zu durchlaufen
 
       // Wenn es ein Leaf-Knoten ist, gib die Daten in der Konsole aus
       if (node.isLeaf) {
@@ -181,6 +216,27 @@ export default defineComponent({
 
       try {
         const subClasses = await fetchSparqlData_ausklappen(node.key); // Nutze den Knoten-URI (key) als übergeordnete Klasse
+
+        // Verwende for...of anstelle von for...in für Arrays
+      for (const element of subClasses) {
+        if (element.isLeaf) {
+          var sum_instance = 0; 
+          var ergebnis = 0;
+          var result = await fetchSparqlData_getinstancecount(sparqlEndpoints[0], element.key);
+          ergebnis = parseInt(result[0].instanceCount, 10)
+          sum_instance += ergebnis
+          result = await fetchSparqlData_getinstancecount(sparqlEndpoints[1], element.key);
+          ergebnis = parseInt(result[0].instanceCount, 10)
+          sum_instance += ergebnis
+          result = await fetchSparqlData_getinstancecount(sparqlEndpoints[2], element.key);
+          ergebnis = parseInt(result[0].instanceCount, 10)
+          sum_instance += ergebnis
+          
+          element.label = `${element.label} (Instanzen: ${sum_instance})`;
+          console.log(sum_instance);
+        }
+      }
+        
         if (subClasses.length === 0) {
           node.isLeaf = true; // Wenn keine Unterklassen oder Instanzen vorhanden sind, setze den Knoten als Blatt
           logLeafData(node); // Logge die Leaf-Daten in der Konsole
