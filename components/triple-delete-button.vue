@@ -63,7 +63,7 @@ async function checkAndCreateDS(subjekt, predikat, objekt) {
     updateHeaders.append('Authorization', `Basic ${btoa(`${username}:${password}`)}`) // Authorization-Header hinzufügen
 
     const body = new URLSearchParams()
-    body.append('update', `PREFIX ex: <http://example.org/> INSERT DATA { ex:${subjekt} ex:${predikat} "${objekt}" . }`)
+    body.append('update', `PREFIX ex: <http://example.org/> INSERT DATA { <${subjekt}> <${predikat}> "${objekt}" . }`)
 
     const response = await fetch(updateUrl, {
       method: 'POST',
