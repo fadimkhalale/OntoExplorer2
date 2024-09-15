@@ -46,11 +46,16 @@ export default defineComponent({
       // Construct SELECT clause to include the dynamic attributes
       const selectAttributes = attributesArray.map(attr => `?${attr.split(':').pop()}`).join(' ');
 
-      
+      // Construct SELECT clause for dynamic attributes and classes
+      const selectClause = [
+        ...classesArray.map(cls => `?${cls.split(':').pop()}`),
+        ...attributesArray.map(attr => `?${attr.split(':').pop()}`)
+      ].join(' ');
+
       const query = `
         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-        SELECT DISTINCT ?person ${selectAttributes} WHERE {
+        SELECT DISTINCT ${selectClause} WHERE {
           ?person a <http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in> .
           ${optionalClauses}
         }
@@ -77,7 +82,7 @@ export default defineComponent({
 
           // Dynamically set the attributes from the attributesArray
           attributesArray.forEach(attr => {
-            const key = attr.split(':').pop(); // Extract the last part (e.g., "label" from "rdfs:label")
+            const key = attr.split(':').pop(); // Extract the last part 
             if (key) {
               dynamicClass[key] = item[key] ? { value: item[key].value } : undefined;
             }
@@ -110,7 +115,7 @@ export default defineComponent({
         ...classArray.map(classItem => {
           const classKey = classItem.split(':').pop() ?? ''; // Extract the last part (e.g., "person")
           return {
-            title: classKey, // Use dynamic title
+            title: classKey, 
             key: classKey,
             render(row: Instanz) {
               // Ensure row[classKey] is properly typed
