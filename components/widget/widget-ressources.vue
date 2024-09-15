@@ -28,29 +28,52 @@ export default defineComponent({
     const page = ref(1) // Current page
     const pageSize = 10 // Number of records per page
 
-    const classItem = "person"; // Dynamic class name
+    const classItem = ref<string>(''); // Dynamic class name, initially empty
+    const attributesArray = ref<string[]>([]); // Dynamic attributes array, initially empty
 
+  // Fetch the dynamic classItem
+  async function fetchClassItem(): Promise<string> {
+    // Simulate an API call for fetching the classItem
+    const response = await fetch('/api/class-item-endpoint'); // Example API endpoint
+    if (!response.ok) {
+      throw new Error('Failed to fetch class item');
+    }
+    const result = await response.json();
+    return result.classItem; 
+  }
+
+  // Fetch the dynamic attributes array
+  async function fetchAttributesArray(): Promise<string[]> {
+    // Simulate an API call for fetching attributes
+    const response = await fetch('/api/attributes-endpoint'); // Example API endpoint
+    if (!response.ok) {
+      throw new Error('Failed to fetch attributes array');
+    }
+    const result = await response.json();
+    return result.attributes; 
+  }
+
+    // Load data based on dynamic classItem and attributesArray
     async function ladeDaten() {
-      // Static attributes array for tests
-      const attributesArray = ["rdfs:label", "rdf:type", "rdf:test"];
+      if (!classItem.value || attributesArray.value.length === 0) return;
 
       // Construct OPTIONAL clauses for each attribute
-      const optionalClauses = attributesArray.map(attr => {
+      const optionalClauses = attributesArray.value.map(attr => {
         const variableName = attr.split(':').pop(); // Use the last part of the attribute as the variable name
-        return `OPTIONAL { ?${classItem} <${attr}> ?${variableName}. }`;
+        return `OPTIONAL { ?${classItem.value} <${attr}> ?${variableName}. }`;
       }).join('\n');
 
       // Construct SELECT clause for dynamic attributes and class
       const selectClause = [
-        `?${classItem}`, // Dynamic class variable
-        ...attributesArray.map(attr => `?${attr.split(':').pop()}`)
+        `?${classItem.value}`, // Dynamic class variable
+        ...attributesArray.value.map(attr => `?${attr.split(':').pop()}`)
       ].join(' ');
 
       const query = `
         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
         SELECT DISTINCT ${selectClause} WHERE {
-          ?${classItem} a <http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in> .
+          ?${classItem.value} a <http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in> .
           ${optionalClauses}
         }
         LIMIT ${pageSize}
@@ -72,10 +95,10 @@ export default defineComponent({
         const result = await response.json();
         data.value = (result.results.bindings as any[]).map((item: any) => {
           // Create a dynamic object for each row of data
-          const dynamicClass: Instanz = { [classItem]: { value: item[classItem].value } };
+          const dynamicClass: Instanz = { [classItem.value]: { value: item[classItem.value].value } };
 
           // Dynamically set the attributes from the attributesArray
-          attributesArray.forEach(attr => {
+          attributesArray.value.forEach(attr => {
             const key = attr.split(':').pop(); // Extract the last part
             if (key) {
               dynamicClass[key] = item[key] ? { value: item[key].value } : undefined;
@@ -89,7 +112,18 @@ export default defineComponent({
       }
     }
 
-    onMounted(ladeDaten);
+    onMounted(async () => {
+      try {
+        // Fetch the dynamic classItem and attributesArray
+        classItem.value = await fetchClassItem();
+        attributesArray.value = await fetchAttributesArray();
+
+        ladeDaten();
+      } catch (error) {
+        console.error('Error fetching data:', error);
+      }
+    });
+
 
     const pageCount = computed(() => Math.ceil(data.value.length / pageSize));
     const pagedData = computed(() => {
@@ -99,11 +133,12 @@ export default defineComponent({
 
     function onPageChange(newPage: number) {
       page.value = newPage;
+      ladeDaten(); // Reload data for the new page
     }
 
     function createColumns(classItem: string, attributesArray: string[]): DataTableColumns<Instanz> {
       return [
-        // Handle the dynamic class (e.g., "person")
+        // Handle the dynamic class 
         {
           title: classItem, // Dynamic class column title
           key: classItem,
@@ -126,11 +161,11 @@ export default defineComponent({
       ];
     }
 
-    const attributesArray = ["rdfs:label", "rdf:type", "rdf:test"]; // Example attributes array
+    const columns = computed(() => createColumns(classItem.value, attributesArray.value));
 
     return {
       data,
-      columns: createColumns(classItem, attributesArray), // Pass the dynamic class and attributes
+      columns, 
       page,
       pageCount,
       pagedData,
