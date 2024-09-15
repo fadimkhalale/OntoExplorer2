@@ -21,6 +21,7 @@ export default defineComponent({
   },
   setup() {
     // Define variables for dynamic values
+    const className = 'person' // Variable for the resource name
     const classUri = '<http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in>'
     const attributes = [
       { title: 'Person', key: 'person', predicate: null },
@@ -39,7 +40,7 @@ export default defineComponent({
         key: attr.key,
         render(row) {
           if (attr.predicate === null) {
-            return h('a', { href: row.person?.value, target: '_blank' }, row.person?.value)
+            return h('a', { href: row[className]?.value, target: '_blank' }, row[className]?.value)
           } else {
             return row[attr.key]?.value ?? '-'
           }
@@ -56,14 +57,14 @@ export default defineComponent({
       const selectClause = attributes.map(attr => `?${attr.key}`).join(' ')
       const optionalClause = attributes
         .filter(attr => attr.predicate !== null)
-        .map(attr => `OPTIONAL { ?person ${attr.predicate} ?${attr.key}. }`)
+        .map(attr => `OPTIONAL { ?${className} ${attr.predicate} ?${attr.key}. }`)
         .join(' ')
 
       const query = `
         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
         SELECT DISTINCT ${selectClause} WHERE {
-          ?person a ${classUri} .
+          ?${className} a ${classUri} .
           ${optionalClause}
         }
         LIMIT 100
@@ -85,7 +86,7 @@ export default defineComponent({
           const entry: Instanz = {}
           attributes.forEach(attr => {
             if (attr.predicate === null) {
-              entry[attr.key] = { value: item.person.value }
+              entry[attr.key] = { value: item[className].value }
             } else {
               entry[attr.key] = item[attr.key] ? { value: item[attr.key].value } : undefined
             }
@@ -120,4 +121,3 @@ export default defineComponent({
   }
 })
 </script>
-
