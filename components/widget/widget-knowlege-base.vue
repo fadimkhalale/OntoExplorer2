@@ -19,14 +19,11 @@ const columns = [{
 
 const selected = ref([])
 const data = ref([
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data2' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data3' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data4' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data5' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data6' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data7' },
-  { name: 'Meine Test DataMeine Test DataMeine Test DataMeine Test Data8' },
+  { name: 'Vokabular' },
+  { name: 'Pfarrerbuch Sachsen' },
+  { name: 'Kirchenprovinz Sachsen' },
+  { name: 'Pfarrerbuch Brandenburg' },
+ 
 ])
 </script>
 

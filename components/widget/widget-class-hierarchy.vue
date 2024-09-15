@@ -5,28 +5,37 @@ import { useMessage } from 'naive-ui'
 
 // Liste der SPARQL-Endpunkte
 const sparqlEndpoints = [
-  'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/vocabulary/sparql'
+  'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/vocabulary/sparql', 
+  'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/sachsen/sparql', 
+  'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/brandenburg/sparql'
 ];
 
 // Funktion, um SPARQL-Daten für die Hauptelemente von einem Endpunkt zu laden
 async function fetchSparqlDataFromEndpoint(sparqlEndpoint: string) {
   const query = `
+    PREFIX owl: <http://www.w3.org/2002/07/owl#>
+    PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
     PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-    SELECT DISTINCT ?element
+
+    SELECT DISTINCT ?element (COUNT(?instance) AS ?instanceCount)
     WHERE {
       ?element ?predicate ?object .
       
+      # Schließe Elemente aus, die Unterklassen sind oder Instanzen eines anderen Typs sind
       MINUS {
         ?element rdfs:subClassOf ?anotherClass .
         ?element a ?anotherType .
       }
-
-      # Filter, um nur Elemente zu behalten, die nicht mit einem Kleinbuchstaben beginnen
-      FILTER(!REGEX(STR(SUBSTR(STR(?element), STRLEN("http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#") + 1, 1)), "^[a-z]"))
       
-      # Filter, um leere Elemente auszuschließen
-      FILTER(STRLEN(STR(?element)) > STRLEN("http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#"))
+      # Filter, um nur Elemente zu behalten, die nicht mit einem Kleinbuchstaben beginnen
+      FILTER(REGEX(STR(SUBSTR(STR(?element), STRLEN("http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#") + 1, 1)), "^[A-Z]"))
+      # Filter: Nur Elemente anzeigen, die nicht mit "mpbv:" beginnen
+      FILTER(!STRSTARTS(STR(?element), "http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#mpbv"))
+      
+      # Zähle die Anzahl der Instanzen der Klasse
+      OPTIONAL { ?instance a ?element }
     }
+    GROUP BY ?element
   `;
 
   try {
@@ -47,7 +56,7 @@ async function fetchSparqlDataFromEndpoint(sparqlEndpoint: string) {
 
     // Verarbeitung der SPARQL-Daten in ein TreeOption-Format
     return data.results.bindings.map((binding: any) => ({
-      label: binding.element.value.split('#')[1], // Der letzte Teil des URIs wird als Label verwendet
+      label: `${binding.element.value.split('#')[1]} (${binding.instanceCount.value})`, // Zeige die Anzahl der Instanzen hinter dem Label an
       key: binding.element.value, // Verwende den vollständigen URI als Schlüssel
       isLeaf: false
     }));
@@ -71,16 +80,13 @@ async function fetchSparqlData() {
 }
 
 // Funktion, um SPARQL-Daten für die Unterklassen dynamisch nachzuladen und zu prüfen, ob sie Blätter sind
-async function fetchSparqlData_ausklappen(ueberklasseURI: string) {
-  const sparqlEndpoint = 'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/vocabulary/sparql'; // Der SPARQL-Endpunkt
-
+async function fetchSparqlData_ausklappenFromEndpoint(sparqlEndpoint: string, ueberklasseURI: string) {
   const query = `
-    PREFIX http: <http://www.w3.org/2011/http#>
+    PREFIX owl: <http://www.w3.org/2002/07/owl#>
+    PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
     PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
-    SELECT DISTINCT ?class 
-           (SAMPLE(?cLabel) AS ?classLabel)
-           (COUNT(?subClass) AS ?subClassCount)  # Zählt die Anzahl der Unterklassen
+    SELECT DISTINCT ?class (SAMPLE(?cLabel) AS ?classLabel) (COUNT(?subClass) AS ?subClassCount) (COUNT(?instance) AS ?instanceCount)
     WHERE { 
       ?class rdfs:subClassOf <${ueberklasseURI}> .
       OPTIONAL {
@@ -88,6 +94,9 @@ async function fetchSparqlData_ausklappen(ueberklasseURI: string) {
       }
       OPTIONAL {
         ?subClass rdfs:subClassOf ?class  # Überprüft, ob eine Unterklasse existiert
+      }
+      OPTIONAL {
+        ?instance a ?class  # Überprüft, ob Instanzen der Klasse existieren
       }
     } 
     GROUP BY ?class ?classLabel
@@ -111,21 +120,39 @@ async function fetchSparqlData_ausklappen(ueberklasseURI: string) {
 
     // Verarbeitung der SPARQL-Daten in ein TreeOption-Format
     return data.results.bindings.map((binding: any) => ({
-      label: binding.classLabel?.value || binding.class.value.split('#')[1], // Verwende das Label, wenn verfügbar
+      label: `${binding.classLabel?.value || binding.class.value.split('#')[1]} (${binding.subClassCount.value} Unterklassen, ${binding.instanceCount.value} Instanzen)`, // Zeige die Anzahl der Unterklassen und Instanzen an
       key: binding.class.value, // Verwende den vollständigen URI als Schlüssel
-      isLeaf: binding.subClassCount.value === "0"  // Ist ein Blatt, wenn es keine Unterklassen hat
-    })); 
+      isLeaf: binding.subClassCount.value === "0" && binding.instanceCount.value === "0"  // Ist ein Blatt, wenn es weder Unterklassen noch Instanzen hat
+    }));
   } catch (error) {
     console.error('SPARQL-Anfrage fehlgeschlagen:', error);
     throw error;
   }
 }
 
+// Funktion, um SPARQL-Daten für die Unterklassen von allen Endpunkten zu laden
+async function fetchSparqlData_ausklappen(ueberklasseURI: string) {
+  const allResults: TreeOption[] = [];
+  
+  // Iteriere über die Endpunkte und füge die Ergebnisse zur Gesamtliste hinzu
+  for (const endpoint of sparqlEndpoints) {
+    const results = await fetchSparqlData_ausklappenFromEndpoint(endpoint, ueberklasseURI);
+    allResults.push(...results);
+  }
+
+  return allResults;
+}
+
+// Funktion, um die Daten eines Knotens in der Konsole auszugeben
+function logLeafData(node: TreeOption) {
+  console.log("Leaf-Node ausgewählt:", node);
+}
+
 export default defineComponent({
   setup() {
     const message = useMessage();
-    const expandedKeysRef = ref<string[]>([])
-    const dataRef = ref<TreeOption[]>([])
+    const expandedKeysRef = ref<string[]>([]);
+    const dataRef = ref<TreeOption[]>([]);
 
     // createData wird dynamisch durch fetchSparqlData initialisiert
     async function createData() {
@@ -146,16 +173,23 @@ export default defineComponent({
         return; // Bereits geladen
       }
 
+      // Wenn es ein Leaf-Knoten ist, gib die Daten in der Konsole aus
+      if (node.isLeaf) {
+        logLeafData(node); // Logge die Leaf-Daten in der Konsole
+        return;
+      }
+
       try {
         const subClasses = await fetchSparqlData_ausklappen(node.key); // Nutze den Knoten-URI (key) als übergeordnete Klasse
         if (subClasses.length === 0) {
-          node.isLeaf = true; // Wenn keine Unterklassen vorhanden sind, setze den Knoten als Blatt
+          node.isLeaf = true; // Wenn keine Unterklassen oder Instanzen vorhanden sind, setze den Knoten als Blatt
+          logLeafData(node); // Logge die Leaf-Daten in der Konsole
         } else {
           node.children = subClasses; // Füge die Unterklassen als Kinder hinzu
         }
-        message.success(`Unterklassen für ${node.label} erfolgreich geladen!`);
+        message.success(`Unterklassen/Instanzen für ${node.label} erfolgreich geladen!`);
       } catch (error) {
-        message.error(`Fehler beim Laden der Unterklassen für ${node.label}.`);
+        message.error(`Fehler beim Laden der Unterklassen/Instanzen für ${node.label}.`);
       }
     }
 
@@ -165,7 +199,7 @@ export default defineComponent({
     })
 
     function handleExpandedKeysChange(expandedKeys: string[]) {
-      expandedKeysRef.value = expandedKeys
+      expandedKeysRef.value = expandedKeys;
     }
 
     return {
@@ -173,9 +207,9 @@ export default defineComponent({
       expandedKeys: expandedKeysRef,
       handleExpandedKeysChange,
       handleLoad
-    }
+    };
   }
-})
+});
 </script>
 
 <template>
