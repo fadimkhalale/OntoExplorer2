@@ -6,7 +6,7 @@
       :pagination="false" 
       :bordered="false"
     />
-    <Paginator :page="page" :pageCount="pageCount" @pageChange="onPageChange" />
+    <Paginator :page="page" :page-count="pageCount" @page-change="onPageChange" />
   </div>
 </template>
 
@@ -19,6 +19,18 @@ interface Instanz {
   person: { value: string };
   type?: { value: string };
   label?: { value: string };
+}
+
+interface SparqlBinding {
+  person: { value: string };
+  type?: { value: string };
+  label?: { value: string };
+}
+
+interface SparqlResponse {
+  results: {
+    bindings: SparqlBinding[];
+  };
 }
 
 function createColumns(): DataTableColumns<Instanz> {
@@ -68,22 +80,18 @@ export default defineComponent({
         LIMIT 100
       `
       const endpoint = 'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/kps/sparql'
+
       try {
-        const response = await fetch(endpoint, {
+        const response = await $fetch<SparqlResponse>(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({ query })
         })
 
-        if (!response.ok) {
-          throw new Error('Netzwerkantwort war nicht ok')
-        }
-
-        const result = await response.json()
-        data.value = (result.results.bindings as any[]).map((item: any) => ({
+        data.value = response.results.bindings.map((item) => ({
           person: { value: item.person.value },
           type: item.type ? { value: item.type.value } : undefined,
-          label: item.label ? { value: item.label.value } : undefined
+          label: item.label ? { value: item.label.value } : undefined,
         }))
       } catch (error) {
         console.error('Fehler beim Laden der Daten:', error)
@@ -113,4 +121,3 @@ export default defineComponent({
   }
 })
 </script>
-
