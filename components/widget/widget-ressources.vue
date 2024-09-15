@@ -21,32 +21,6 @@ interface Instanz {
   label?: { value: string };
 }
 
-function createColumns(): DataTableColumns<Instanz> {
-  return [
-    {
-      title: 'Person',
-      key: 'person',
-      render(row) {
-        return h('a', { href: row.person.value, target: '_blank' }, row.person.value)
-      }
-    },
-    {
-      title: 'rdf-type',
-      key: 'type',
-      render(row) {
-        return row.type ? row.type.value : '-'
-      }
-    },
-    {
-      title: 'rdfs-label',
-      key: 'label',
-      render(row) {
-        return row.label ? row.label.value : '-'
-      }
-    }
-  ]
-}
-
 export default defineComponent({
   components: {
     Paginator
@@ -57,16 +31,30 @@ export default defineComponent({
     const pageSize = 10 // Anzahl der Datensätze pro Seite
 
     async function ladeDaten() {
+
+      // Static attributes array for tests
+      const attributesArray = ["rdfs:label", "rdf:type", "rdf:test"];
+
+      // Construct OPTIONAL clauses for each attribute
+      const optionalClauses = attributesArray.map(attr => {
+        const variableName = attr.split(':').pop(); // Use the last part of the attribute as the variable name
+        return `OPTIONAL { ?person <${attr}> ?${variableName}. }`;
+      }).join('\n');
+
+      // Construct SELECT clause to include the dynamic attributes
+      const selectVariables = attributesArray.map(attr => `?${attr.split(':').pop()}`).join(' ');
+
       const query = `
         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
         SELECT DISTINCT ?person ?type ?label WHERE {
           ?person a <http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in> .
-          OPTIONAL { ?person rdf:type ?type. }
-          OPTIONAL { ?person rdfs:label ?label. }
+          ${optionalClauses}
         }
-        LIMIT 100
+        LIMIT ${pageSize}
+        OFFSET ${(page.value - 1) * pageSize}
       `
+
       const endpoint = 'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/kps/sparql'
       try {
         const response = await fetch(endpoint, {
@@ -102,9 +90,36 @@ export default defineComponent({
       page.value = newPage
     }
 
+
+
+    function createColumns(attributesArray: string[]): DataTableColumns<Instanz> {
+      return [
+        {
+          title: 'Person',
+          key: 'person',
+          render(row) {
+            return h('a', { href: row.person.value, target: '_blank' }, row.person.value)
+          }
+        },
+        ...attributesArray.map(attr => {
+          const key = String(attr.split(':').pop()); 
+          return {
+            title: key, 
+            key: key,
+            render(row: any) {
+              return row[key] ? row[key].value : '-';
+            }
+          }
+        })
+      ];
+    }
+
+    const attributesArray = ["rdfs:label", "rdf:type", "rdf:test"]; // Example attributes array
+
+
     return {
       data,
-      columns: createColumns(),
+      columns: createColumns(attributesArray), // Pass dynamic attributes array
       page,
       pageCount,
       pagedData,
