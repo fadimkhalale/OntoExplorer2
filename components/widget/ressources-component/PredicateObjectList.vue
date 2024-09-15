@@ -281,7 +281,7 @@ export default {
   justify-content: center;
   width: 40px;
   height: 40px;
-  background-color: #c4e4e4;
+  background-color: #90ccc4;
   border-radius: 50%;
   cursor: pointer;
   margin-bottom: 20px;
@@ -289,7 +289,7 @@ export default {
 }
 
 .back-button:hover {
-  background-color: #90ccc4;
+  background-color: #c4e4e4;
 }
 
 .back-button svg {
