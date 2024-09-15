@@ -81,8 +81,12 @@ services:
 
 #### Ablauf Soft-Delete:
 - Beim Laden vom Ontoexplorer2 wird die Fuseki-RDF-DB und das Dataset `DeletedData` von ListExp gesucht, daher ist es wichtig, dass diese vorher richtig läuft und das Dataset erstellt ist.
+- Beim Laden werden zunächst alle 10 Tripel aus dummy.json geladen
+![Screenshot_20240915_114531](/uploads/ca460d70463f1858265cb871590d532f/Screenshot_20240915_114531.png)
 - Beim Laden läuft ein Fetch http://localhost:9030/DeletedData/query ab, welcher ALLE Tripel aus dem Dataset holt. Als nächstes läuft ein Filter ab, welche alle gefetchen Tripel mit denen aus dummy.json abgleicht.
 - Nur die Tripel, die NICHT in DeletedData lagen, werden darauf angezeigt
 - Wenn auf Delete gedrückt wird, wird ein POST-Request an DeletedData in TripleDeleteButton geschickt und schreibt das entsprechende Tripel in die lokale Fuseki-RDF-DB
-- Darauf wird die Lsite refreshed, indem wieder neu gefetched, gefiltert und angezeigt wird.
+![Screenshot_20240915_114947](/uploads/63b7a0eeaeb1fd86d73c2eadd3a24a71/Screenshot_20240915_114947.png)
+- Darauf wird die Liste refreshed, indem wieder neu gefetched, gefiltert und angezeigt wird. Hier wurde das Label "Herbsleben" gelöscht
+![Screenshot_20240915_114955](/uploads/64536776ae2831980d4218f063d87beb/Screenshot_20240915_114955.png)
 - Der Prefix ist aktuell noch <http://example.org/> und sollte geändert werden.
