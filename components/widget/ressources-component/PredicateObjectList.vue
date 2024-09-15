@@ -1,11 +1,19 @@
 <template>
   <div>
-    <h2 v-if="!isSubTable" >Eigentschaften von '{{ label }}'</h2>
-    <h2 v-else>Eigentschaften von '{{ currentResource.split('/').pop() }}'</h2>
+    <!-- Titel abhaengig davon, ob wir uns in der Untertabelle befinden -->
+    <h2 v-if="!isSubTable">Eigenschaften von '{{ label }}'</h2>
+    <h2 v-else>Eigenschaften von '{{ currentResourceLabel }}'</h2>
 
-    <!-- Button zum Zurückkehren zur ursprünglichen Tabelle, falls in der Untertabelle -->
-    <button v-if="isSubTable" @click="backToOriginalTable" class="back-button">Zurück zur ursprünglichen Tabelle</button>
+    <!-- Pfeil-Icon zum Zurueckkehren zur vorherigen Tabelle, falls in der Untertabelle -->
+    <span v-if="previousTables.length > 0" @click="backToPreviousTable" class="back-button">
+      <!-- Inline-SVG fuer den Pfeil -->
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-arrow-left">
+        <line x1="19" y1="12" x2="5" y2="12"></line>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+    </span>
 
+    <!-- Tabelle mit den Attributen und Daten -->
     <table class="styled-table">
       <thead>
       <tr>
@@ -14,22 +22,34 @@
       </tr>
       </thead>
       <tbody>
-      <tr v-for="item in items" :key="item.predicate">
-        <td>{{ extractLabel(item.predicate) }}</td>
+      <tr v-for="(item, index) in items" :key="index">
+        <!-- Attribut nur beim ersten Vorkommen anzeigen -->
+        <td v-if="isFirstOccurrence(item.predicate, index)">
+          {{ extractLabel(item.predicate) }}
+        </td>
+        <td v-else></td>
+        <!-- Daten fuer jedes Vorkommen anzeigen -->
         <td>
-          <!-- Spezielle Behandlung für "type", nur den Teil nach "#" anzeigen -->
-          <span v-if="item.predicate.includes('type')">
+          <!-- Link anzeigen, wenn der Predicate modifiziert ist -->
+          <a v-if="isModifiedLink(item.predicate)" href="#" @click.prevent="executeQuery(item.originalObject)">
+            {{ item.object }}  <!-- Zeigt das abgerufene Label anstelle der URL -->
+          </a>
+          <!-- Fuer Typen und Ursprung die Werte entsprechend formatieren -->
+          <span v-else-if="item.predicate.includes('type')">
               {{ item.object.split('#').pop() }}
             </span>
-          <!-- Behandlung von "derivedFrom", nur den Teil nach dem letzten "/" anzeigen -->
           <span v-else-if="item.predicate.includes('derivedFrom')">
               {{ item.object.split('/').pop() }}
             </span>
-          <!-- Hyperlink für spezielle Prädikate wie "hatLebensabschnitt" -->
+          <!-- Fuer hatLebensabschnitt das Label anzeigen und einen Hyperlink zur Untertabelle hinzufuegen -->
+          <a v-else-if="item.predicate.includes('hatLebensabschnitt')" href="#" @click.prevent="executeQuery(item.originalObject)">
+            {{ item.label || item.object.split('/').pop() }}
+          </a>
+          <!-- Fuer Links entsprechend formatieren -->
           <a v-else-if="isLink(item.predicate)" href="#" @click.prevent="executeQuery(item.object)">
             {{ item.object.split('/').pop() }}
           </a>
-          <!-- Andernfalls normalen Text anzeigen -->
+          <!-- Fuer andere Daten anzeigen -->
           <span v-else>
               {{ item.object }}
             </span>
@@ -47,10 +67,12 @@ export default {
   props: ['label'],
   data() {
     return {
-      items: [],                   // Daten für die Tabelle
-      isSubTable: false,            // Zustand, ob wir in der Untertabelle sind oder nicht
-      currentResource: '',          // Aktuelle Ressource in der Untertabelle
-      originalItems: [],            // Ursprüngliche Tabelle zwischenspeichern
+      items: [],                   // Daten fuer die Tabelle
+      isSubTable: false,          // Zustand, ob wir uns in der Untertabelle befinden
+      currentResource: '',        // Aktuelle Ressource in der Untertabelle
+      currentResourceLabel: '',   // Label der aktuellen Ressource
+      originalItems: [],          // Urspruengliche Tabelle speichern
+      previousTables: [],         // Verlauf der vorherigen Tabellen
       endpoints: [
         'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/kps/sparql',
         'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/sachsen/sparql',
@@ -59,22 +81,54 @@ export default {
     };
   },
   watch: {
-    label: 'fetchPredicateObjects'
+    label: 'fetchPredicateObjects'  // Ruft die Methode fetchPredicateObjects auf, wenn das Label aendert
   },
   methods: {
     extractLabel(url) {
+      // Extrahiert den Teil nach dem '#' in der URL
       if (url.includes('#')) {
-        return url.split('#').pop();  // Gibt den Teil nach dem '#' zurück
+        return url.split('#').pop();
       }
       return url;
     },
     isLink(predicate) {
-      // Überprüfen, ob es einer der speziellen Prädikate ist, die einen Hyperlink erfordern
-      return predicate.includes('hatOrt') || predicate.includes('hatLebensabschnitt') || predicate.includes('zugeordneteKirchengemeinde');
+      // ueberprueft, ob der Predicate fuer Links vom Typ 'hatLebensabschnitt' ist
+      return predicate.includes('hatLebensabschnitt');
+    },
+    isModifiedLink(predicate) {
+      // ueberprueft, ob der Predicate modifiziert ist (fuer 'hatOrt' und 'zugeordneteKirchengemeinde')
+      return predicate.includes('hatOrt') || predicate.includes('zugeordneteKirchengemeinde');
+    },
+    isFirstOccurrence(predicate, index) {
+      // Prueft, ob das Attribut bereits angezeigt wurde (nur fuer 'hatLebensabschnitt')
+      const previousItems = this.items.slice(0, index);
+      return !previousItems.some(item => item.predicate === predicate);
+    },
+    async fetchLabel(resourceUrl) {
+      // Abfrage, um das zugehoerige Label fuer eine Ressource zu erhalten
+      const query = `
+        PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+        SELECT ?label WHERE {
+          <${resourceUrl}> rdfs:label ?label .
+        }
+      `;
+      for (const endpoint of this.endpoints) {
+        try {
+          const response = await axios.get(endpoint, {
+            params: { query, format: 'json' }
+          });
+          const bindings = response.data.results.bindings;
+          if (bindings.length > 0) {
+            return bindings[0].label.value;
+          }
+        } catch (error) {
+          console.error(`Fehler beim Abrufen des Labels von ${endpoint}:`, error);
+        }
+      }
+      return resourceUrl; // Fallback, wenn kein Label gefunden wird
     },
     async fetchPredicateObjects() {
-      this.items = [];
-      this.isSubTable = false;  // Setzt den Zustand auf die ursprüngliche Tabelle
+      // Abfrage, um die Predicate-Objekte fuer das aktuelle Label zu erhalten
       const query = `
         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -83,29 +137,60 @@ export default {
           ?Resource ?Predicate ?Object .
         }
       `;
-      for (const endpoint of this.endpoints) {
-        try {
-          const response = await axios.get(endpoint, {
-            params: { query, format: 'json' }
-          });
-          const bindings = response.data.results.bindings;
-          bindings.forEach(binding => {
-            this.items.push({
-              predicate: binding.Predicate.value,  // Speichern des vollständigen Links
-              object: binding.Object.value         // Speichern des vollständigen Links
-            });
-          });
-          this.originalItems = [...this.items];  // Speichere die ursprünglichen Daten
-        } catch (error) {
-          console.error(`Error fetching from ${endpoint}:`, error);
-        }
+
+      // Alle Endpoints parallel abfragen
+      const fetches = this.endpoints.map(endpoint =>
+          axios.get(endpoint, { params: { query, format: 'json' } })
+      );
+
+      try {
+        const responses = await Promise.all(fetches);
+        const allBindings = responses.flatMap(response => response.data.results.bindings);
+
+        this.items = await Promise.all(allBindings.map(async binding => {
+          let objectValue = binding.Object.value;
+          let label = '';
+
+          // Label fuer 'hatOrt' und 'zugeordneteKirchengemeinde' abrufen
+          if (this.isModifiedLink(binding.Predicate.value)) {
+            objectValue = await this.fetchLabel(objectValue);
+          }
+
+          // Label fuer 'hatLebensabschnitt' abrufen
+          if (binding.Predicate.value.includes('hatLebensabschnitt')) {
+            label = await this.fetchLabel(objectValue);
+          }
+
+          return {
+            predicate: binding.Predicate.value,  // Speichern des vollstaendigen Links
+            object: objectValue,                 // Speichern des Labels oder des vollstaendigen Objekts
+            originalObject: binding.Object.value, // Original-URL speichern fuer Links
+            label: label // Label fuer 'hatLebensabschnitt' speichern
+          };
+        }));
+
+        this.originalItems = [...this.items];  // Urspruengliche Daten speichern
+      } catch (error) {
+        console.error('Fehler beim Abrufen der Predicate-Objekte:', error);
       }
     },
     async executeQuery(resourceUrl) {
-      console.log("Executing query for:", resourceUrl); // Debugging-Log, um sicherzustellen, dass die Methode aufgerufen wird
-      this.items = []; // Leert die aktuellen Items vor der neuen Query
-      this.isSubTable = true; // Setzt den Zustand, dass wir jetzt in der Untertabelle sind
-      this.currentResource = resourceUrl;  // Speichere die aktuelle Ressource
+      // Fuehrt eine Abfrage fuer die angegebene Ressource aus
+      console.log("Fuehre Abfrage aus fuer:", resourceUrl);
+
+      // Speichern des aktuellen Zustands der Tabelle
+      this.previousTables.push({
+        items: [...this.items],
+        label: this.currentResourceLabel,
+        resource: this.currentResource
+      });
+
+      this.items = []; // Leeren der aktuellen Items vor der neuen Abfrage
+      this.isSubTable = true; // Setzt den Zustand auf Untertabelle
+      this.currentResource = resourceUrl;  // Speichern der aktuellen Ressource
+
+      // Label fuer die aktuelle Ressource abrufen
+      this.currentResourceLabel = await this.fetchLabel(resourceUrl);
 
       const query = `
         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
@@ -114,31 +199,48 @@ export default {
           <${resourceUrl}> ?property ?value .
         }
       `;
-      for (const endpoint of this.endpoints) {
-        try {
-          const response = await axios.get(endpoint, {
-            params: { query, format: 'json' }
-          });
-          const bindings = response.data.results.bindings;
-          bindings.forEach(binding => {
-            this.items.push({
-              predicate: binding.property.value,
-              object: binding.value.value
-            });
-          });
-        } catch (error) {
-          console.error(`Error fetching from ${endpoint}:`, error);
-        }
+
+      // Daten von allen Endpoints parallel abfragen
+      const fetches = this.endpoints.map(endpoint =>
+          axios.get(endpoint, {params: {query, format: 'json'}})
+      );
+
+      try {
+        const responses = await Promise.all(fetches);
+        const allBindings = responses.flatMap(response => response.data.results.bindings);
+
+        this.items = await Promise.all(allBindings.map(async binding => {
+          let value = binding.value.value;
+
+          // Label abrufen, wenn der Predicate einen Hyperlink benoetigt
+          if (this.isModifiedLink(binding.property.value)) {
+            value = await this.fetchLabel(binding.value.value);
+          }
+
+          return {
+            predicate: binding.property.value,
+            object: value,
+            originalObject: binding.value.value // Original-URL speichern fuer Links
+          };
+        }));
+      } catch (error) {
+        console.error('Fehler beim Abrufen der Abfrageergebnisse:', error);
       }
     },
-    backToOriginalTable() {
-      this.items = [...this.originalItems];  // Wiederherstellen der ursprünglichen Items
-      this.isSubTable = false;  // Zurück zur ursprünglichen Tabelle
-      this.currentResource = '';  // Lösche die aktuelle Ressource
+    backToPreviousTable() {
+      // Hole den letzten gespeicherten Zustand
+      const previousTable = this.previousTables.pop();
+      if (previousTable) {
+        this.items = previousTable.items;
+        this.currentResourceLabel = previousTable.label;
+        this.currentResource = previousTable.resource;
+        this.isSubTable = this.previousTables.length > 0;
+      }
     }
   },
   mounted() {
-    this.fetchPredicateObjects();  // Initiale Abfrage, wenn die Komponente geladen wird
+    // Fuehrt die anfaengliche Abfrage aus, wenn die Komponente geladen wird
+    this.fetchPredicateObjects();
   }
 };
 </script>
@@ -148,7 +250,7 @@ export default {
   width: 100%;
   background-color: #f8f4f4;
   color: black;
-  /* Für runde Ecken */
+  /* Fuer runde Ecken */
   border: 6px solid #90ccc4;
   border-collapse: separate;
   border-spacing: 0;
@@ -174,15 +276,26 @@ export default {
 }
 
 .back-button {
-  margin-bottom: 20px;
-  padding: 10px 20px;
-  background-color: #90ccc4;
-  border: none;
-  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background-color: #c4e4e4;
+  border-radius: 50%;
   cursor: pointer;
+  margin-bottom: 20px;
+  transition: background-color 0.3s;
 }
 
 .back-button:hover {
-  background-color: #6aa89b;
+  background-color: #90ccc4;
 }
+
+.back-button svg {
+  width: 20px;
+  height: 20px;
+  stroke: #333;
+}
+
 </style>
