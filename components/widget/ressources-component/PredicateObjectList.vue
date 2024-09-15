@@ -86,7 +86,7 @@ export default {
       for (const endpoint of this.endpoints) {
         try {
           const response = await axios.get(endpoint, {
-            params: {query, format: 'json'}
+            params: { query, format: 'json' }
           });
           const bindings = response.data.results.bindings;
           bindings.forEach(binding => {
@@ -117,7 +117,7 @@ export default {
       for (const endpoint of this.endpoints) {
         try {
           const response = await axios.get(endpoint, {
-            params: {query, format: 'json'}
+            params: { query, format: 'json' }
           });
           const bindings = response.data.results.bindings;
           bindings.forEach(binding => {
