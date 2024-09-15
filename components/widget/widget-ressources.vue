@@ -44,10 +44,11 @@ export default defineComponent({
       // Construct SELECT clause to include the dynamic attributes
       const selectVariables = attributesArray.map(attr => `?${attr.split(':').pop()}`).join(' ');
 
+      
       const query = `
         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-        SELECT DISTINCT ?person ?type ?label WHERE {
+        SELECT DISTINCT ?person ${selectVariables} WHERE {
           ?person a <http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in> .
           ${optionalClauses}
         }
