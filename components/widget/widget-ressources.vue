@@ -15,15 +15,6 @@ import { defineComponent, ref, computed, onMounted, h } from 'vue'
 import type { DataTableColumns } from 'naive-ui'
 import Paginator from '@/components/paginator.vue'
 
-/*
-interface Instanz {
-  person: { value: string };
-  type?: { value: string };
-  label?: { value: string };
-}
-  
-*/
-
 interface Instanz {
   person: { value: string };
   [key: string]: { value: string } | undefined; // Dynamic attributes
@@ -82,17 +73,17 @@ export default defineComponent({
         const result = await response.json();
         data.value = (result.results.bindings as any[]).map((item: any) => {
           // Create a dynamic object for each row of data
-          const dynamicItem: Instanz = { person: { value: item.person.value } };
+          const dynamicClass: Instanz = { person: { value: item.person.value } };
 
           // Dynamically set the attributes from the attributesArray
           attributesArray.forEach(attr => {
             const key = attr.split(':').pop(); // Extract the last part (e.g., "label" from "rdfs:label")
             if (key) {
-              dynamicItem[key] = item[key] ? { value: item[key].value } : undefined;
+              dynamicClass[key] = item[key] ? { value: item[key].value } : undefined;
             }
           });
 
-          return dynamicItem;
+          return dynamicClass;
         });
       } catch (error) {
         console.error('Fehler beim Laden der Daten:', error)
@@ -113,15 +104,21 @@ export default defineComponent({
 
 
 
-    function createColumns(attributesArray: string[]): DataTableColumns<Instanz> {
+    function createColumns(classArray: string[], attributesArray: string[]): DataTableColumns<Instanz> {
       return [
-        {
-          title: 'Person',
-          key: 'person',
-          render(row) {
-            return h('a', { href: row.person.value, target: '_blank' }, row.person.value)
+        // Handle dynamic classes (e.g., "person")
+        ...classArray.map(classItem => {
+          const classKey = classItem.split(':').pop() ?? ''; // Extract the last part (e.g., "person")
+          return {
+            title: classKey, // Use dynamic title
+            key: classKey,
+            render(row: Instanz) {
+              // Ensure row[classKey] is properly typed
+              const classValue = (row as any)[classKey] as { value: string } | undefined;
+              return h('a', { href: classValue?.value ?? '#', target: '_blank' }, classValue?.value ?? '-');
+            }
           }
-        },
+        }),
         ...attributesArray.map(attr => {
           const key = String(attr.split(':').pop()); 
           return {
@@ -135,12 +132,12 @@ export default defineComponent({
       ];
     }
 
+    const classArray = ['person']; // Dynamic class array
     const attributesArray = ["rdfs:label", "rdf:type", "rdf:test"]; // Example attributes array
-
 
     return {
       data,
-      columns: createColumns(attributesArray), // Pass dynamic attributes array
+      columns: createColumns(classArray, attributesArray), // Pass both arrays
       page,
       pageCount,
       pagedData,
