@@ -43,13 +43,17 @@ const filterTriples = (rdfTriples, dummyTriples) => {
 };
 
 // Fetch RDF triples and filter on component mount
-onMounted(async () => {
+const refreshList = async () => {
   rdfTriples.value = await fetchRDFTriples();
   items.value = filterTriples(rdfTriples.value, results.map(result => [
     result.sub.value,
     result.pred.value,
     result.obj.value,
   ]));
+};
+
+onMounted(() => {
+  refreshList();
 });
 
 // Function to remove an item from the list
@@ -62,7 +66,7 @@ const removeItem = (index: number) => {
   <ul>
     <li v-for="(item, index) in items" :key="index">
       {{ item }}
-      <TripleDeleteButton v-bind:triple="item" />
+      <TripleDeleteButton v-bind:triple="item" @deleted="refreshList" />
     </li>
   </ul>
 </template>
