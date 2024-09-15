@@ -15,10 +15,18 @@ import { defineComponent, ref, computed, onMounted, h } from 'vue'
 import type { DataTableColumns } from 'naive-ui'
 import Paginator from '@/components/paginator.vue'
 
+/*
 interface Instanz {
   person: { value: string };
   type?: { value: string };
   label?: { value: string };
+}
+  
+*/
+
+interface Instanz {
+  person: { value: string };
+  [key: string]: { value: string } | undefined; // Dynamic attributes
 }
 
 export default defineComponent({
@@ -32,6 +40,9 @@ export default defineComponent({
 
     async function ladeDaten() {
 
+      // Dynamic classes array for tests
+      const classesArray = ["person"];
+
       // Static attributes array for tests
       const attributesArray = ["rdfs:label", "rdf:type", "rdf:test"];
 
@@ -42,13 +53,13 @@ export default defineComponent({
       }).join('\n');
 
       // Construct SELECT clause to include the dynamic attributes
-      const selectVariables = attributesArray.map(attr => `?${attr.split(':').pop()}`).join(' ');
+      const selectAttributes = attributesArray.map(attr => `?${attr.split(':').pop()}`).join(' ');
 
       
       const query = `
         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-        SELECT DISTINCT ?person ${selectVariables} WHERE {
+        SELECT DISTINCT ?person ${selectAttributes} WHERE {
           ?person a <http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in> .
           ${optionalClauses}
         }
@@ -68,12 +79,21 @@ export default defineComponent({
           throw new Error('Netzwerkantwort war nicht ok')
         }
 
-        const result = await response.json()
-        data.value = (result.results.bindings as any[]).map((item: any) => ({
-          person: { value: item.person.value },
-          type: item.type ? { value: item.type.value } : undefined,
-          label: item.label ? { value: item.label.value } : undefined
-        }))
+        const result = await response.json();
+        data.value = (result.results.bindings as any[]).map((item: any) => {
+          // Create a dynamic object for each row of data
+          const dynamicItem: Instanz = { person: { value: item.person.value } };
+
+          // Dynamically set the attributes from the attributesArray
+          attributesArray.forEach(attr => {
+            const key = attr.split(':').pop(); // Extract the last part (e.g., "label" from "rdfs:label")
+            if (key) {
+              dynamicItem[key] = item[key] ? { value: item[key].value } : undefined;
+            }
+          });
+
+          return dynamicItem;
+        });
       } catch (error) {
         console.error('Fehler beim Laden der Daten:', error)
       }
