@@ -30,7 +30,13 @@
 - SparQL queries and data fetching should not be necessary for the first steps of development
 - use Composition API for Vue 3 components
 
-## Local Fuseki für soft-delete
+## Local Fuseki für soft-delete issue #4 delete-funktion
+Wenn Fehler ```cp: cannot create regular file '/fuseki/shiro.ini': Permission denied``` auftritt:
+  - Den Owner auf den Docker-User setzen: ```$ sudo chown -R 100:101 <docker-volume-für-fuseki>/```
+  ODER
+  - Permissions für group und other auf rwx setzen: ```$ sudo chmod -R 777 <docker-volume-für-fuseki>/```
+
+docker-compose.yml für fuseki
 ```
 services:
 
