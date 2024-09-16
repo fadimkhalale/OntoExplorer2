@@ -3,7 +3,11 @@
     <n-data-table
       :columns="columns"
       :data="pagedData"
+<<<<<<<<< Temporary merge branch 1
       :pagination="false"
+=========
+      :pagination="false" 
+>>>>>>>>> Temporary merge branch 2
       :bordered="false"
     />
     <Paginator :page="page" :pageCount="pageCount" @pageChange="onPageChange" />
@@ -15,19 +19,54 @@ import { defineComponent, ref, computed, onMounted, h } from 'vue'
 import type { DataTableColumns } from 'naive-ui'
 import Paginator from '@/components/paginator.vue'
 
+<<<<<<<<< Temporary merge branch 1
 interface Instanz {
   [key: string]: { value: string } | undefined; // Dynamic attributes, including dynamic class
 }
 
+=========
+>>>>>>>>> Temporary merge branch 2
 export default defineComponent({
   components: {
     Paginator
   },
   setup() {
+<<<<<<<<< Temporary merge branch 1
+=========
+    // Define variables for dynamic values
+    const className = 'person' // Variable for the resource name
+    const classUri = '<http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in>'
+    const attributes = [
+      { title: 'Person', key: 'person', predicate: null },
+      { title: 'rdf-type', key: 'type', predicate: 'rdf:type' },
+      { title: 'rdfs-label', key: 'label', predicate: 'rdfs:label' }
+    ]
+
+    // Define dynamic Instanz interface
+    interface Instanz {
+      [key: string]: { value: string } | undefined;
+    }
+
+    function createColumns(): DataTableColumns<Instanz> {
+      return attributes.map(attr => ({
+        title: attr.title,
+        key: attr.key,
+        render(row) {
+          if (attr.predicate === null) {
+            return h('a', { href: row[className]?.value, target: '_blank' }, row[className]?.value)
+          } else {
+            return row[attr.key]?.value ?? '-'
+          }
+        }
+      }))
+    }
+
+>>>>>>>>> Temporary merge branch 2
     const data = ref<Instanz[]>([]) // Data for the table
     const page = ref(1) // Current page
     const pageSize = 10 // Number of records per page
 
+<<<<<<<<< Temporary merge branch 1
     const classItem = ref<string>(''); // Dynamic class name, initially empty
     const attributesArray = ref<string[]>([]); // Dynamic attributes array, initially empty
 
@@ -68,11 +107,21 @@ export default defineComponent({
         `?${classItem.value}`, // Dynamic class variable
         ...attributesArray.value.map(attr => `?${attr.split(':').pop()}`)
       ].join(' ');
+=========
+    async function loadData() {
+      // Construct SPARQL query dynamically
+      const selectClause = attributes.map(attr => `?${attr.key}`).join(' ')
+      const optionalClause = attributes
+        .filter(attr => attr.predicate !== null)
+        .map(attr => `OPTIONAL { ?${className} ${attr.predicate} ?${attr.key}. }`)
+        .join(' ')
+>>>>>>>>> Temporary merge branch 2
 
       const query = `
         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
         SELECT DISTINCT ${selectClause} WHERE {
+<<<<<<<<< Temporary merge branch 1
           ?${classItem.value} a <http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in> .
           ${optionalClauses}
         }
@@ -81,11 +130,20 @@ export default defineComponent({
       `;
 
       const endpoint = 'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/kps/sparql';
+=========
+          ?${className} a ${classUri} .
+          ${optionalClause}
+        }
+        LIMIT 100
+      `
+      const endpoint = 'https://meta-pfarrerbuch.evangelische-archive.de/meta-daten/kps/sparql'
+>>>>>>>>> Temporary merge branch 2
       try {
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({ query })
+<<<<<<<<< Temporary merge branch 1
         });
 
         if (!response.ok) {
@@ -166,11 +224,57 @@ export default defineComponent({
     return {
       data,
       columns, 
+=========
+        })
+
+        if (!response.ok) {
+          throw new Error('Network response was not ok')
+        }
+
+        const result = await response.json()
+        data.value = (result.results.bindings as any[]).map((item: any) => {
+          const entry: Instanz = {}
+          attributes.forEach(attr => {
+            if (attr.predicate === null) {
+              entry[attr.key] = { value: item[className].value }
+            } else {
+              entry[attr.key] = item[attr.key] ? { value: item[attr.key].value } : undefined
+            }
+          })
+          return entry
+        })
+      } catch (error) {
+        console.error('Error loading data:', error)
+      }
+    }
+
+    onMounted(loadData)
+
+    const pageCount = computed(() => Math.ceil(data.value.length / pageSize))
+    const pagedData = computed(() => {
+      const start = (page.value - 1) * pageSize
+      return data.value.slice(start, start + pageSize)
+    })
+
+    function onPageChange(newPage: number) {
+      page.value = newPage
+    }
+
+    return {
+      data,
+      columns: createColumns(),
+>>>>>>>>> Temporary merge branch 2
       page,
       pageCount,
       pagedData,
       onPageChange
+<<<<<<<<< Temporary merge branch 1
     };
   }
 });
+=========
+    }
+  }
+})
+>>>>>>>>> Temporary merge branch 2
 </script>
