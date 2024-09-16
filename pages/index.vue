@@ -15,5 +15,9 @@
     <section class="col-start-2 row-start-1 row-span-full lg:min-h-0 min-h-128">
       <WidgetRessources />
     </section>
+    <section class="row-span-full col-start-3 lg:min-h-0 min-h-64">
+      <WidgetFilter />
+    </section>
   </div>
+
 </template>
