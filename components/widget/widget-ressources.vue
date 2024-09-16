@@ -138,3 +138,144 @@ const deleteTriple = async () => {
     DELETE WHERE {
       <${subject.value}> <${predicate.value}> <${object.value}> .
     };
+    INSERT DATA {
+      <${subject.value}> <${predicate.value}> <${object.value}> <http://purl.org/dc/terms/isDeleted> true .
+    }
+  `;
+
+  const encodedQuery = encodeURIComponent(deleteQuery);
+  const url = `${selectedEndpoint.value}?update=${encodedQuery}`;
+
+  loading.value = true;
+  error.value = '';
+  success.value = false;
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    success.value = true;
+    await fetchData();  // Refresh data after deletion
+  } catch (err) {
+    error.value = 'Fehler beim Löschen der Daten.';
+  } finally {
+    loading.value = false;
+  }
+};
+
+// Funktion zum Löschen eines zufälligen Triples
+const deleteRandomTriple = () => {
+  if (sparqlResults.value.length === 0) {
+    error.value = 'Keine Daten verfügbar, um ein zufälliges Triple zu löschen.';
+    return;
+  }
+
+  const randomIndex = Math.floor(Math.random() * sparqlResults.value.length);
+  const randomTriple = sparqlResults.value[randomIndex];
+
+  subject.value = randomTriple.property;
+  predicate.value = randomTriple.type;
+  object.value = randomTriple.label;
+
+  deleteTriple();
+};
+
+// Funktion zum Verstecken der gelöschten Daten
+const cleanGelöscht = () => {
+  showDeleted.value = false;
+};
+
+// Reaktive Ergebnisse aus der SPARQL-Abfrage
+const sparqlResults = computed(() => {
+  return data.value?.results?.bindings.map((binding, index) => ({
+    property: binding.property?.value || '',
+    type: binding.type?.value || '',
+    label: binding.label?.value || '',
+    comment: binding.comment?.value || '',
+    domain: binding.domain?.value || '',
+    range: binding.range?.value || '',
+    subPropertyOf: binding.subPropertyOf?.value || '',
+    deleted: index % 2 === 0 ? true : false
+  })) || [];
+});
+
+// Gefilterte Ergebnisse basierend auf der showDeleted-Variable
+const filteredResults = computed(() => {
+  return showDeleted.value
+    ? sparqlResults.value
+    : sparqlResults.value.filter(result => !result.deleted);
+});
+</script>
+
+<style scoped>
+.container {
+  font-family: Arial, sans-serif;
+  padding: 20px;
+}
+
+h1 {
+  color: #333;
+  margin-bottom: 20px;
+}
+
+.input-group {
+  margin-bottom: 20px;
+}
+
+.input-group label {
+  margin-right: 10px;
+}
+
+.input-group select {
+  padding: 8px;
+  font-size: 14px;
+  margin-right: 10px;
+}
+
+.input-group input {
+  padding: 8px;
+  font-size: 14px;
+  margin-right: 10px;
+}
+
+.input-group button {
+  padding: 8px 12px;
+  font-size: 14px;
+  cursor: pointer;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  margin-left: 10px;
+  background-color: blue;
+}
+
+.input-group button.clean-button {
+  background-color: green;
+}
+
+.sparql-endpoint {
+  margin-top: 10px;
+}
+
+.loading, .error, .success {
+  margin-top: 20px;
+  font-weight: bold;
+}
+
+.styled-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.styled-table th, .styled-table td {
+  padding: 12px;
+  border: 1px solid #ddd;
+}
+
+.styled-table th {
+  background-color: #f2f2f2;
+}
+</style>
