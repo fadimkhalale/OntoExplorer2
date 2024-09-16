@@ -12,15 +12,7 @@
       <button @click="cleanGelöscht" class="clean-button">CleanGelöscht</button>
     </div>
 
-    <div class="input-group">
-      <label for="subject">Subjekt:</label>
-      <input type="text" id="subject" v-model="subject" placeholder="Subjekt" />
-      <label for="predicate">Prädikat:</label>
-      <input type="text" id="predicate" v-model="predicate" placeholder="Prädikat" />
-      <label for="object">Objekt:</label>
-      <input type="text" id="object" v-model="object" placeholder="Objekt" />
-      <button @click="deleteTriple">Löschen</button>
-    </div>
+
 
     <template v-if="loading">
       <div class="loading">Lade...</div>
