@@ -1,13 +1,15 @@
 <template>
-  <div>
+  <CardBaseWidget title="Ressourcen">
     <n-data-table
+        flex-height
+        class="h-full"
       :columns="columns"
       :data="pagedData"
-      :pagination="false" 
+      :pagination="true"
       :bordered="false"
     />
-    <Paginator :page="page" :pageCount="pageCount" @pageChange="onPageChange" />
-  </div>
+<!--    <Paginator :page="page" :pageCount="pageCount" @pageChange="onPageChange" />-->
+  </CardBaseWidget>
 </template>
 
 <script lang="ts">
@@ -102,6 +104,7 @@ export default defineComponent({
 
     const pageCount = computed(() => Math.ceil(data.value.length / pageSize))
     const pagedData = computed(() => {
+      return data.value
       const start = (page.value - 1) * pageSize
       return data.value.slice(start, start + pageSize)
     })
