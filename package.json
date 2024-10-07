@@ -33,5 +33,8 @@
     "sparql-http-client": "^3.0.0",
     "typescript": "^5.4.5",
     "vue-tsc": "^2.0.12"
+  },
+  "dependencies": {
+    "axios": "^1.7.7"
   }
 }
