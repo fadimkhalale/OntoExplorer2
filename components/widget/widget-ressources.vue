@@ -7,6 +7,7 @@
       :data="pagedData"
       :pagination="true"
       :bordered="false"
+        :row-props="rowProps"
     />
 <!--    <Paginator :page="page" :pageCount="pageCount" @pageChange="onPageChange" />-->
   </CardBaseWidget>
@@ -21,7 +22,8 @@ export default defineComponent({
   components: {
     Paginator
   },
-  setup() {
+  emits: ['clickRow'],
+  setup(ctx, { emit }) {
     // Define variables for dynamic values
     const className = 'person' // Variable for the resource name
     const classUri = '<http://meta-pfarrerbuch.evangelische-archive.de/vocabulary#Pfarrer-in>'
@@ -30,6 +32,13 @@ export default defineComponent({
       { title: 'rdf-type', key: 'type', predicate: 'rdf:type' },
       { title: 'rdfs-label', key: 'label', predicate: 'rdfs:label' }
     ]
+
+    const rowProps = (row)=>({
+      onClick: ()=> {
+        emit('clickRow', row)
+      },
+      style: 'cursor: pointer'
+    })
 
     // Define dynamic Instanz interface
     interface Instanz {
@@ -119,7 +128,8 @@ export default defineComponent({
       page,
       pageCount,
       pagedData,
-      onPageChange
+      onPageChange,
+      rowProps
     }
   }
 })

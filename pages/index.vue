@@ -1,6 +1,8 @@
 <script setup lang="ts">
 const attributesSelected = ref([])
 const attributesOptions = ref(['label', 'type', 'comment', 'domain', 'range', 'subPropertyOf', 'property',])
+
+const detailLabel = ref(undefined)
 </script>
 
 <template>
@@ -15,7 +17,8 @@ const attributesOptions = ref(['label', 'type', 'comment', 'domain', 'range', 's
       <WidgetAttributes v-model="attributesSelected" :options="attributesOptions"/>
     </section>
     <section class="col-start-2 row-start-1 row-span-full lg:min-h-0 min-h-128">
-      <WidgetRessources/>
+      <WidgetRessources @click-row="(row)=>detailLabel = row?.label?.value" v-if="!detailLabel"/>
+      <WidgetDetail :label="detailLabel" v-else @back="detailLabel = undefined"/>
     </section>
     <section class="row-span-full col-start-3 lg:min-h-0 min-h-64">
       <WidgetFilter/>
