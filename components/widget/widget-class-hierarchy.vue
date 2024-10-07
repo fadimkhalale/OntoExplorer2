@@ -258,7 +258,7 @@ export default defineComponent({
 
 <template>
   <CardBaseWidget title="Klassenhierarchie">
-    <n-space vertical style="max-height: 500px; overflow-y: auto;">
+    <n-space vertical style="max-height: 300px; overflow-y: auto;">
       <n-tree
         block-line
         draggable
